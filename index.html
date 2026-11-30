@@ -5788,6 +5788,8 @@
                     const subtotal = getVal(r, ['subtotal', 'sub'], 7);
                     const total = getVal(r, ['total', 'totalfinal', 'monto'], 8);
                     const metodoPagoCol = getVal(r, ['metododepago', 'metodopago', 'pago', 'metodo'], 9);
+                    const rawFechaDespacho = getVal(r, ['fechadespacho', 'fechaprogramada', 'fechadeenvio', 'fechaentrega']);
+                    const fechaProgramadaSheet = normalizeScheduledDate(rawFechaDespacho);
 
                     let direccion = direccionRaw.trim();
                     if (!direccion || direccion.toLowerCase() === 'true' || direccion.toLowerCase() === 'false') {
@@ -5825,6 +5827,7 @@
                         subtotal: subtotal,
                         total: total,
                         fecha_hora: fechaParsed.toISOString(),
+                        fecha_programada: fechaProgramadaSheet,
                         estado: printedOrderIds.includes(ticketId) ? 'impreso' : 'pendiente'
                     });
                 }
@@ -6060,8 +6063,40 @@
             return [...orders];
         }
 
+        function toLocalIsoDate(date = new Date()) {
+            const d = (date instanceof Date) ? date : new Date(date);
+            if (isNaN(d.getTime())) return '';
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function normalizeScheduledDate(raw) {
+            if (!raw) return '';
+            const str = String(raw).trim();
+            if (!str) return '';
+            let m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (m) {
+                return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+            }
+            m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+            if (m) {
+                const yr = m[3].length === 2 ? `20${m[3]}` : m[3];
+                return `${yr}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+            }
+            m = str.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})/);
+            if (m) {
+                const mo = String(parseInt(m[2], 10) + 1).padStart(2, '0');
+                const dy = String(parseInt(m[3], 10)).padStart(2, '0');
+                return `${m[1]}-${mo}-${dy}`;
+            }
+            return '';
+        }
+
         function categorizeDispatchOrders(orders) {
-            const { currentBatchStart, currentBatchEnd, tabTodayLabel, tabTodayDesc, tabTomorrowLabel, tabTomorrowDesc } = getBatchConfig();
+            const nowDate = new Date();
+            const { currentBatchStart, currentBatchEnd, tabTodayLabel, tabTodayDesc, tabTomorrowLabel, tabTomorrowDesc } = getBatchConfig(nowDate);
 
             const elTodayLabel = document.getElementById('label-tab-today');
             const elTodayDesc = document.getElementById('desc-tab-today');
@@ -6080,17 +6115,23 @@
             // Filtrar historyBatch según el ciclo seleccionado (current_month, prev_month, all, custom)
             const historyBatch = filterOrdersByDispatchCycle(orders);
 
-            const nowDate = new Date();
-            const todayStr = nowDate.toISOString().slice(0, 10);
+            const todayStr = toLocalIsoDate(nowDate);
 
             orders.forEach(order => {
-                // 1. Si tiene fecha programada futura (ej. 24 o 25)
-                if (order.fecha_programada && order.fecha_programada > todayStr) {
-                    scheduledBatch.push(order);
-                    return; // No mezclar con el lote de hoy ni de mañana
+                const schedDate = normalizeScheduledDate(order.fecha_programada);
+
+                // 1. Si tiene fecha programada explícita (desde Sheets o botón Programar)
+                if (schedDate) {
+                    if (schedDate > todayStr) {
+                        scheduledBatch.push(order);
+                    } else if (schedDate === todayStr) {
+                        // Programado para HOY: entra directo al lote de hoy sin importar cuándo se creó
+                        todayBatch.push(order);
+                    }
+                    return; // No mezclar con lógica normal ni con mañana
                 }
 
-                // 2. Lógica normal por horario de corte 12:00 hs
+                // 2. Lógica normal por horario de corte 23:59 hs
                 const orderDate = new Date(order.fecha_hora);
                 if (orderDate >= currentBatchStart && orderDate < currentBatchEnd) {
                     todayBatch.push(order);
@@ -6099,11 +6140,18 @@
                 }
             });
 
-            // Si hubo pedidos entrados hoy fuera del rango estricto pero no son de mañana ni programados, asegurar que estén en lote
+            // Ordenar programados por fecha más cercana primero
+            scheduledBatch.sort((a, b) => {
+                const da = normalizeScheduledDate(a.fecha_programada) || '9999-12-31';
+                const db = normalizeScheduledDate(b.fecha_programada) || '9999-12-31';
+                return da.localeCompare(db);
+            });
+
+            // Si hubo pedidos entrados hoy sin fecha programada fuera del rango estricto, asegurar que estén en lote
             orders.forEach(order => {
-                if (order.fecha_programada && order.fecha_programada > todayStr) return;
+                if (normalizeScheduledDate(order.fecha_programada)) return;
                 const oDate = new Date(order.fecha_hora);
-                if (oDate.toISOString().slice(0, 10) === todayStr) {
+                if (toLocalIsoDate(oDate) === todayStr) {
                     if (!todayBatch.some(o => o.id === order.id) && !tomorrowBatch.some(o => o.id === order.id)) {
                         todayBatch.unshift(order);
                     }
@@ -6173,12 +6221,12 @@
             if (elProfitHistory) elProfitHistory.innerHTML = `<i class="fa-solid fa-hand-holding-dollar"></i> Ganancia: <b class="text-white">$${profitHistory.toLocaleString('es-AR')}</b>`;
 
             // Seleccionar lote a computar en el Banner:
-            const nowDate = new Date();
-            const todayStr = nowDate.toISOString().slice(0, 10);
+            const todayStr = toLocalIsoDate(new Date());
             const activeTabList = getActiveDispatchList();
             const baseCycleOrders = filterOrdersByDispatchCycle(dispatchOrders);
             const confirmedCycleOrders = baseCycleOrders.filter(o => {
-                const isFuture = o.fecha_programada && o.fecha_programada > todayStr;
+                const schedDate = normalizeScheduledDate(o.fecha_programada);
+                const isFuture = schedDate && schedDate > todayStr;
                 return !isFuture;
             });
 

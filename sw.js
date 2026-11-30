@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v16-autopublisher-inmemory-fix';
+const CACHE_NAME = 'crocscale-v17-scheduled-dispatch-fix';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
