@@ -3025,10 +3025,13 @@
                 return numItems * costs.costBoxerStandardEstampado;
             }
 
-            const items = splitItemsSmart(text);
+            // Ignorar línea resumen "Total X boxer..." para NO duplicar el costo de fábrica
+            const textNoSummary = String(text).replace(/(?:^|[\r\n\.]+|\s+)\(?total\s+\d+\s+b[oó]xers?[^\r\n]*/gi, '').trim();
+            const items = splitItemsSmart(textNoSummary || text);
             let totalCost = 0;
 
             for (const it of items) {
+                if (/^\(?total\s+\d+\s+b[oó]xers?/i.test(it.trim())) continue;
                 const bazarMatch = matchNNNBazarItem(it);
                 if (bazarMatch) {
                     const bQty = extractBazarOrderMultiplier(it, bazarMatch);
