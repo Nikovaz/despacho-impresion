@@ -228,7 +228,7 @@
                     <span class="text-slate-300 font-semibold">Despacho Diario</span>
                 </h1>
                 <p class="text-slate-400 text-xs sm:text-sm mt-1">
-                    Corte diario a las 12:00 hs | Fin de semana acumulado (Viernes 12hs a Lunes 12hs)
+                    Corte diario a las 23:59 hs (de un día para el otro) | Fin de semana acumulado (Viernes a Domingo → Lunes)
                 </p>
             </div>
 
@@ -5740,56 +5740,50 @@
 
         function getBatchConfig(now = new Date()) {
             const day = now.getDay();
-            const hour = now.getHours();
-            const minute = now.getMinutes();
-            const isPast13 = (hour > 13) || (hour === 13 && minute >= 0);
-
             let currentBatchStart, currentBatchEnd, tabTodayLabel, tabTodayDesc, tabTomorrowLabel, tabTomorrowDesc;
 
-            if (day === 1) { 
-                currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3, 13, 0, 0);
-                currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 13, 0, 0);
-                tabTodayLabel = "Lote de Hoy Lunes (Corte 12hs)";
-                tabTodayDesc = "Acumulado Fin de Semana (Viernes 12hs a Lunes 12hs)";
+            // CORTE DIARIO 23:59 HS (DE UN DÍA PARA EL OTRO — ALINEADO 100% CON LOS BOTS)
+            // Todo lo que entra HOY (00:00 a 23:59 hs) sale el próximo día hábil (Lote de Mañana / Lunes)
+            if (day === 1) {
+                // Lunes: Hoy se despacha Viernes 00:00 a Domingo 23:59 | Lo que entra hoy Lunes sale Mañana Martes
+                currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3, 0, 0, 0);
+                currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+                tabTodayLabel = "Lote de Hoy Lunes (Corte 23:59 hs)";
+                tabTodayDesc = "Acumulado Fin de Semana (Viernes a Domingo 23:59 hs)";
                 tabTomorrowLabel = "Lote de Mañana (Martes)";
-                tabTomorrowDesc = "Pedidos entrados el lunes después de las 12:00 hs";
+                tabTomorrowDesc = "Pedidos entrados hoy Lunes (00:00 a 23:59 hs)";
             } else if (day === 5) {
-                if (!isPast13) {
-                    currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 13, 0, 0);
-                    currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 13, 0, 0);
-                    tabTodayLabel = "Lote de Hoy Viernes (Corte 12hs)";
-                    tabTodayDesc = "Pedidos para despachar hoy viernes a la tarde";
-                    tabTomorrowLabel = "Lote del Lunes (Fin de Semana)";
-                    tabTomorrowDesc = "Pedidos entrados después de las 12:00 hs";
-                } else {
-                    currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 13, 0, 0);
-                    currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3, 13, 0, 0);
-                    tabTodayLabel = "Lote del Lunes (Acumulado Finde)";
-                    tabTodayDesc = "Todo lo que entra desde hoy 12hs hasta el Lunes 12hs";
-                    tabTomorrowLabel = "Lote del Martes";
-                    tabTomorrowDesc = "Pedidos posteriores al corte del Lunes";
-                }
+                // Viernes: Hoy se despacha Jueves 00:00 a 23:59 | Lo que entra hoy Viernes sale el Lunes
+                currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
+                currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+                tabTodayLabel = "Lote de Hoy Viernes (Corte 23:59 hs)";
+                tabTodayDesc = "Pedidos entrados ayer Jueves (se despachan hoy Viernes)";
+                tabTomorrowLabel = "Lote del Lunes (Fin de Semana)";
+                tabTomorrowDesc = "Pedidos entrados hoy Viernes y el fin de semana";
             } else if (day === 6) {
-                currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 13, 0, 0);
-                currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2, 13, 0, 0);
+                // Sábado: Todo Viernes 00:00 a Domingo 23:59 sale el Lunes
+                currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
+                currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2, 0, 0, 0);
                 tabTodayLabel = "Lote del Lunes (Acumulado Finde)";
-                tabTodayDesc = "Viernes 12hs a Lunes 12hs (Se despacha el Lunes)";
+                tabTodayDesc = "Viernes a Domingo 23:59 hs (Se despacha el Lunes)";
                 tabTomorrowLabel = "Lote del Martes";
-                tabTomorrowDesc = "Pedidos posteriores al corte del Lunes";
+                tabTomorrowDesc = "Pedidos que entren el Lunes";
             } else if (day === 0) {
-                currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2, 13, 0, 0);
-                currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 13, 0, 0);
+                // Domingo: Todo Viernes 00:00 a Domingo 23:59 sale mañana Lunes
+                currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2, 0, 0, 0);
+                currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
                 tabTodayLabel = "Lote del Lunes (Acumulado Finde)";
-                tabTodayDesc = "Viernes 12hs a Lunes 12hs (Se despacha mañana Lunes)";
+                tabTodayDesc = "Viernes a Domingo 23:59 hs (Se despacha mañana Lunes)";
                 tabTomorrowLabel = "Lote del Martes";
-                tabTomorrowDesc = "Pedidos posteriores al corte del Lunes";
+                tabTomorrowDesc = "Pedidos que entren el Lunes";
             } else {
-                currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 13, 0, 0);
-                currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 13, 0, 0);
-                tabTodayLabel = "Lote de Hoy (Corte 12:00 hs)";
-                tabTodayDesc = "Pedidos para preparar y despachar hoy";
-                tabTomorrowLabel = "Lote de Mañana (Entraron tarde)";
-                tabTomorrowDesc = "Pedidos entrados después de las 12:00 hs";
+                // Martes, Miércoles, Jueves: Hoy se despacha lo de ayer (00:00 a 23:59 hs) | Lo de hoy sale mañana
+                currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
+                currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+                tabTodayLabel = "Lote de Hoy (Corte 23:59 hs)";
+                tabTodayDesc = "Pedidos entrados ayer hasta las 23:59 hs";
+                tabTomorrowLabel = "Lote de Mañana";
+                tabTomorrowDesc = "Pedidos entrados hoy (salen mañana de 17 a 22 hs)";
             }
 
             return { currentBatchStart, currentBatchEnd, tabTodayLabel, tabTodayDesc, tabTomorrowLabel, tabTomorrowDesc };
@@ -6356,11 +6350,22 @@
             const pagoTexto = isTransfer ? 'TRANSFERENCIA BANCARIA' : 'EFECTIVO (CONTRAENTREGA)';
             const transferInfo = getTransferInfoForOrder(order);
 
-            // Split items by comma OR newline cleanly
-            const productItems = String(order.detalles || '')
-                .split(/[\r\n,]+/)
-                .map(i => i.trim())
+            // Separar líneas de productos y aislar línea "Total X boxer" al estilo oficial depósito Bross
+            const rawLines = String(order.detalles || '')
+                .replace(/\s*\.?\s*(Total\s+\d+\s+b[oó]xers?[^\r\n]*)/gi, '\n$1')
+                .split(/[\r\n]+/)
+                .map(i => i.replace(/^[\-•]+\s*/, '').trim())
                 .filter(i => i.length > 0);
+
+            let ticketTotalBoxerLine = '';
+            const productItems = [];
+            rawLines.forEach(line => {
+                if (/^\(?total\s+\d+\s+b[oó]xers?/i.test(line)) {
+                    ticketTotalBoxerLine = line.replace(/^\(|\)$/g, '').trim();
+                } else {
+                    productItems.push(line);
+                }
+            });
 
             if (printMode === 'a4') {
                 return `
@@ -6486,10 +6491,15 @@
                     <div style="font-weight:900; font-size:14px; text-transform:uppercase; margin-bottom:6px;">
                         PRODUCTOS:
                     </div>
-                    <div style="font-size:15px; font-weight:bold; line-height:1.4;">
+                    <div style="font-size:15px; font-weight:bold; line-height:1.45;">
                         ${productItems.map(item => `
-                            <div style="margin-bottom:4px;">• ${escapeHTML(item)}</div>
+                            <div style="margin-bottom:6px;">${escapeHTML(item)}</div>
                         `).join('')}
+                        ${ticketTotalBoxerLine ? `
+                            <div style="margin-top:8px; padding-top:6px; border-top:1px dashed #000; font-size:16px; font-weight:900;">
+                                ${escapeHTML(ticketTotalBoxerLine)}
+                            </div>
+                        ` : ''}
                     </div>
                 </div>
 
