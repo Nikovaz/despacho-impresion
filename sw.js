@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v17-dynamic-months';
+const CACHE_NAME = 'crocscale-v18-months-from-oct2026';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

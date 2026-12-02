@@ -6001,8 +6001,8 @@
                 const options = ['<option value="">📅 Elegir mes...</option>'];
                 let y = now.getFullYear();
                 let m = now.getMonth(); // 0-indexed
-                // Generar todos los meses desde el mes actual hacia atrás (hasta 14 meses)
-                for (let i = 0; i < 14; i++) {
+                // Generar meses desde el mes actual hacia atrás hasta Octubre 2026 (inicio de datos)
+                while (y > 2026 || (y === 2026 && m >= 9)) {
                     const mm = String(m + 1).padStart(2, '0');
                     const ymKey = `${y}-${mm}`;
                     options.push(`<option value="${ymKey}">📅 ${MESES[m]} ${y}</option>`);
