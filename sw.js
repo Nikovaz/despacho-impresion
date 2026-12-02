@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v17-scheduled-dispatch-fix';
+const CACHE_NAME = 'crocscale-v17-dynamic-months';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
