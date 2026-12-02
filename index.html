@@ -1067,7 +1067,7 @@
                             <span class="bg-gradient-to-r from-pink-400 via-fuchsia-300 to-amber-300 bg-clip-text text-transparent">Estudio Autopublicador IA</span>
                         </h1>
                         <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Conectado a Instagram
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Conectado a Instagram + Facebook
                         </span>
                     </div>
                     <p class="text-slate-300 text-xs sm:text-sm leading-relaxed" id="ap-subtitle-schedule">
@@ -1929,7 +1929,7 @@
 
                 <div class="text-xs text-slate-400 flex items-center gap-2">
                     <i class="fa-solid fa-circle-info text-pink-400"></i>
-                    <span id="ap-subtab-helper-text">Tu asistente publica automáticamente en tu Instagram en cada día y horario programado.</span>
+                    <span id="ap-subtab-helper-text">Tu asistente publica automáticamente en Instagram y Facebook en cada día y horario programado.</span>
                 </div>
             </div>
 
@@ -9203,7 +9203,7 @@
                                             <span class="font-mono text-[10px] text-slate-400">Horario: ${escapeHTML(l.feedSchedule)}</span>
                                         </div>
                                         <div class="font-mono text-xs ${l.igPostId && l.igPostId !== 'no_feed_post' ? 'text-emerald-400 font-bold' : 'text-slate-400'}">
-                                            Meta Post ID: ${escapeHTML(l.igPostId || 'Pendiente / Programado en Drive')}
+                                            IG Post ID: ${escapeHTML(l.igPostId || 'Pendiente / Programado en Drive')}${l.fbPostId ? `<br><span class="text-blue-400">FB Post ID: ${escapeHTML(l.fbPostId)}</span>` : ''}
                                         </div>
                                         <div class="flex flex-wrap gap-1 pt-0.5">${feedLinks || '<span class="text-slate-500 text-[10px]">Sin archivos de Feed</span>'}</div>
                                     </div>
@@ -9214,7 +9214,7 @@
                                             <span class="font-mono text-[10px] text-slate-400">Horario: ${escapeHTML(l.storySchedule)}</span>
                                         </div>
                                         <div class="font-mono text-xs ${l.igStoryIds ? 'text-emerald-400 font-bold' : 'text-amber-300'}">
-                                            Meta Story ID: ${escapeHTML(l.igStoryIds || 'No publicada en este turno / Programada en Drive')}
+                                            IG Story ID: ${escapeHTML(l.igStoryIds || 'No publicada en este turno / Programada en Drive')}${l.fbStoryIds ? `<br><span class="text-blue-400">FB Story ID: ${escapeHTML(l.fbStoryIds)}</span>` : ''}
                                         </div>
                                         <div class="flex flex-wrap gap-1 pt-0.5">${storyLinks || '<span class="text-slate-500 text-[10px]">Sin archivos de Story</span>'}</div>
                                     </div>
@@ -11589,7 +11589,7 @@
 
             // Registrar en el Sistema de Logs & Auditoría en Vivo
             const hasFeedErr = webhookRespData && webhookRespData.feed_error;
-            const hasStoryErr = webhookRespData && webhookRespData.failed_stories;
+            const hasStoryErr = webhookRespData && (Array.isArray(webhookRespData.failed_stories) ? webhookRespData.failed_stories.length > 0 : Boolean(webhookRespData.failed_stories));
             let logLevel = 'success';
             let logSummary = '';
             if (!webhookOk) {
@@ -11599,9 +11599,11 @@
                 logLevel = 'warning';
                 logSummary = `Ejecutado con avisos: ${hasFeedErr ? 'Feed: ' + webhookRespData.feed_error : ''} ${hasStoryErr ? 'Story: ' + webhookRespData.failed_stories : ''}`.trim();
             } else if (publishNow) {
-                const postOk = webhookRespData?.ig_post_id ? `Post ID ${webhookRespData.ig_post_id}` : 'Sin Post';
-                const storyOk = webhookRespData?.ig_story_ids ? `Story ID ${webhookRespData.ig_story_ids}` : 'Sin Story';
-                logSummary = `¡Publicado Ahora con éxito en @${meta.igHandle}! (${postOk} | ${storyOk}) y subido a Google Drive (${(webhookRespData?.uploaded_files || []).length} archivos).`;
+                const postOk = webhookRespData?.ig_post_id ? `IG Post ${webhookRespData.ig_post_id}` : 'Sin Post IG';
+                const fbPostOk = webhookRespData?.fb_post_id ? ` | FB Post ${webhookRespData.fb_post_id}` : '';
+                const storyOk = webhookRespData?.ig_story_ids ? `IG Story ${webhookRespData.ig_story_ids}` : 'Sin Story IG';
+                const fbStoryOk = webhookRespData?.fb_story_ids ? ` | FB Story ${webhookRespData.fb_story_ids}` : '';
+                logSummary = `¡Publicado Ahora con éxito en Instagram + Facebook (@${meta.igHandle})! (${postOk}${fbPostOk} · ${storyOk}${fbStoryOk}).`;
             } else {
                 logSummary = `Subido a Google Drive (${(webhookRespData?.uploaded_files || uploadsPayload).length} archivos) y programado para ${dateVal} (Feed ${feedTime} hs / Story ${storyTime} hs).`;
             }
@@ -11619,6 +11621,8 @@
                 uploadedFiles: webhookRespData?.uploaded_files || uploadsPayload.map(u => ({ name: u.fileName, role: u.role })),
                 igPostId: webhookRespData?.ig_post_id || '',
                 igStoryIds: webhookRespData?.ig_story_ids || '',
+                fbPostId: webhookRespData?.fb_post_id || '',
+                fbStoryIds: webhookRespData?.fb_story_ids || '',
                 feedError: webhookRespData?.feed_error || '',
                 storyError: webhookRespData?.failed_stories || webhookHttpError || '',
                 summary: logSummary,
