@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v23-exact-prices';
+const CACHE_NAME = 'crocscale-v24-inbox-media-nav';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

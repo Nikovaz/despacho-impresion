@@ -178,18 +178,18 @@
                         <button onclick="switchMainView('dispatch')" id="btn-nav-dispatch" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white transition flex items-center gap-1.5 shadow">
                             <i class="fa-solid fa-print"></i> <span class="hidden sm:inline">Despacho</span>
                         </button>
+                        <button onclick="switchMainView('inbox')" id="btn-nav-inbox" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-comments text-sky-400"></i> <span class="hidden sm:inline">Inbox</span>
+                            <span id="badge-nav-inbox" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-black">0</span>
+                        </button>
+                        <button onclick="switchMainView('autopublisher')" id="btn-nav-autopublisher" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                            <i class="fa-brands fa-instagram text-pink-400"></i> <span class="hidden sm:inline">Autopublicador</span>
+                        </button>
                         <button onclick="switchMainView('cadete')" id="btn-nav-cadete" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
                             <i class="fa-solid fa-motorcycle text-cyan-400"></i> <span class="hidden sm:inline">Rendición Moto</span>
                         </button>
                         <button onclick="switchMainView('analytics')" id="btn-nav-analytics" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
                             <i class="fa-solid fa-chart-pie"></i> <span class="hidden sm:inline">Métricas</span>
-                        </button>
-                        <button onclick="switchMainView('autopublisher')" id="btn-nav-autopublisher" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
-                            <i class="fa-brands fa-instagram text-pink-400"></i> <span class="hidden sm:inline">Autopublicador</span>
-                        </button>
-                        <button onclick="switchMainView('inbox')" id="btn-nav-inbox" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-comments text-sky-400"></i> <span class="hidden sm:inline">Inbox</span>
-                            <span id="badge-nav-inbox" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-black">0</span>
                         </button>
                         <!-- Pestaña de SuperAdmin para gestionar clientes -->
                         <button onclick="switchMainView('admin')" id="btn-nav-admin" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-amber-400 hover:text-amber-300 transition flex items-center gap-1.5 hidden">
@@ -13667,13 +13667,17 @@
                 return;
             }
             container.innerHTML = inboxCurrentMessages.filter(m => String(m.text || '').trim() !== '[CLAVAR_VISTO]').map(m => {
-                const txt = escapeHTML(m.text || '').replace(/\n/g, '<br>');
+                const txt = escapeHTML(m.text || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+                const mediaHtml = (Array.isArray(m.media) && m.media.length > 0)
+                    ? `<div class="mt-2 grid grid-cols-2 gap-1.5">${m.media.map(u => `<a href="${escapeHTML(u)}" target="_blank" rel="noopener"><img src="${escapeHTML(u)}" loading="lazy" class="rounded-xl max-h-44 w-full object-cover border border-white/10 hover:opacity-90 transition" onerror="this.style.display='none'"></a>`).join('')}</div>`
+                    : '';
                 if (m.role === 'client') {
                     return `
                         <div class="flex justify-start">
                             <div class="max-w-[80%] bg-slate-800 border border-slate-700 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs text-slate-100 leading-relaxed">
                                 <div class="text-[10px] font-bold text-slate-400 mb-1">Cliente</div>
-                                <div>${txt || '<span class="italic text-slate-500">(adjunto)</span>'}</div>
+                                <div>${txt || (mediaHtml ? '' : '<span class="italic text-slate-500">(adjunto)</span>')}</div>
+                                ${mediaHtml}
                             </div>
                         </div>`;
                 }
@@ -13683,6 +13687,7 @@
                             <div class="max-w-[80%] bg-sky-600/90 border border-sky-400/40 rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs text-white leading-relaxed shadow">
                                 <div class="text-[10px] font-bold text-sky-100 mb-1">👤 Nicolás (Vos)</div>
                                 <div>${txt}</div>
+                                ${mediaHtml}
                             </div>
                         </div>`;
                 }
@@ -13691,6 +13696,7 @@
                         <div class="max-w-[80%] bg-emerald-900/50 border border-emerald-500/30 rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs text-emerald-50 leading-relaxed">
                             <div class="text-[10px] font-bold text-emerald-300 mb-1">🤖 Bot IA</div>
                             <div>${txt}</div>
+                            ${mediaHtml}
                         </div>
                     </div>`;
             }).join('');
