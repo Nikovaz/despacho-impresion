@@ -13476,8 +13476,7 @@
             renderAutopublisherLogs();
         }
 
-        // Inicializar aplicación
-        initAuth();
+        // (initAuth movido al final del script tras inicializar Inbox)
     
         /* ====================================================== */
         /* INBOX OMNICANAL NNN (WA + IG + FB + CONTROL DE BOTS)   */
@@ -13790,7 +13789,7 @@
             try {
                 const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-send`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
                     body: JSON.stringify({
                         session_id: inboxSelectedSessionId,
                         channel: conv.channel || 'whatsapp',
@@ -13820,7 +13819,7 @@
             try {
                 const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-toggle-bot`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
                     body: JSON.stringify({ scope: 'chat', session_id: sessionId, paused: Boolean(paused) })
                 });
                 const data = await res.json();
@@ -13845,7 +13844,7 @@
             try {
                 const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-toggle-bot`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
                     body: JSON.stringify({ scope: 'global', channel, enabled: nextEnabled })
                 });
                 const data = await res.json();
@@ -13877,6 +13876,9 @@
             } catch (e) {}
         });
 
+    
+        // Inicializar aplicación (al final, con todos los módulos ya listos)
+        initAuth();
     </script>
 
     <!-- ========================================== -->
