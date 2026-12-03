@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v25-vip5-timestamps';
+const CACHE_NAME = 'crocscale-v26-persist-state';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

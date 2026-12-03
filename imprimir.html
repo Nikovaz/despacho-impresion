@@ -3837,13 +3837,33 @@
             btnAnalytics.style.display = canAnalytics ? 'flex' : 'none';
             if (btnAutopublisher) btnAutopublisher.style.display = canAutopublisher ? 'flex' : 'none';
 
-            // Abrir la vista permitida
-            if (!canDispatch && canAnalytics) {
-                switchMainView('analytics');
+            // Restaurar última sección y posición (URL hash o localStorage)
+            const validViews = ['dispatch', 'inbox', 'autopublisher', 'cadete', 'analytics', 'admin'];
+            const hashView = (window.location.hash || '').replace('#', '').trim();
+            const storedView = localStorage.getItem('croc_last_main_view') || '';
+            const preferredView = validViews.includes(hashView) ? hashView : (validViews.includes(storedView) ? storedView : '');
+
+            let targetView = 'dispatch';
+            if (preferredView && (isSuperAdmin || (preferredView === 'dispatch' && canDispatch) || (preferredView === 'analytics' && canAnalytics) || (preferredView === 'autopublisher' && canAutopublisher) || preferredView === 'inbox' || preferredView === 'cadete')) {
+                targetView = preferredView;
+            } else if (!canDispatch && canAnalytics) {
+                targetView = 'analytics';
             } else if (!canDispatch && !canAnalytics && canAutopublisher) {
-                switchMainView('autopublisher');
-            } else {
-                switchMainView('dispatch');
+                targetView = 'autopublisher';
+            }
+            switchMainView(targetView);
+
+            // Restaurar sub-pestaña de Despacho si corresponde
+            const savedDispatchTab = localStorage.getItem('croc_last_dispatch_tab');
+            if (savedDispatchTab && ['today', 'tomorrow', 'scheduled', 'history'].includes(savedDispatchTab) && typeof switchDispatchTab === 'function') {
+                setTimeout(() => switchDispatchTab(savedDispatchTab), 120);
+            }
+
+            // Restaurar posición de scroll exacta
+            const savedScrollY = parseInt(sessionStorage.getItem('croc_scroll_' + targetView) || localStorage.getItem('croc_scroll_' + targetView) || '0', 10);
+            if (savedScrollY > 0) {
+                setTimeout(() => window.scrollTo({ top: savedScrollY, behavior: 'instant' }), 450);
+                setTimeout(() => window.scrollTo({ top: savedScrollY, behavior: 'instant' }), 1100);
             }
         }
 
@@ -5706,6 +5726,12 @@
 
                 function switchMainView(view) {
             currentMainView = view;
+            try {
+                localStorage.setItem('croc_last_main_view', view);
+                if (window.location.hash !== '#' + view) {
+                    history.replaceState(null, '', '#' + view);
+                }
+            } catch (e) {}
             const btnDispatch = document.getElementById('btn-nav-dispatch');
             const btnCadete = document.getElementById('btn-nav-cadete');
             const btnAnalytics = document.getElementById('btn-nav-analytics');
@@ -6336,6 +6362,7 @@
 
         function switchDispatchTab(tab) {
             currentDispatchTab = tab;
+            try { localStorage.setItem('croc_last_dispatch_tab', tab); } catch (e) {}
             ['today', 'tomorrow', 'scheduled', 'history'].forEach(t => {
                 const card = document.getElementById(`tab-${t}-card`);
                 if (card) {
@@ -13464,7 +13491,16 @@
         let inboxPollTimer = null;
 
         function initInboxView() {
-            loadInboxConversations(true);
+            const savedFilter = localStorage.getItem('croc_inbox_last_filter');
+            if (savedFilter && savedFilter !== inboxChannelFilter) {
+                setInboxFilter(savedFilter);
+            }
+            const savedSid = localStorage.getItem('croc_inbox_last_session');
+            loadInboxConversations(true).then(() => {
+                if (savedSid && !inboxSelectedSessionId) {
+                    selectInboxChat(savedSid);
+                }
+            });
             if (!inboxPollTimer) {
                 inboxPollTimer = setInterval(() => {
                     if (currentMainView === 'inbox') {
@@ -13527,6 +13563,7 @@
 
         function setInboxFilter(filter) {
             inboxChannelFilter = filter;
+            try { localStorage.setItem('croc_inbox_last_filter', filter); } catch (e) {}
             ['all', 'whatsapp', 'instagram', 'facebook', 'paused', 'venta', 'repesca', 'queja'].forEach(f => {
                 const b = document.getElementById(`inbox-filter-${f}`);
                 if (!b) return;
@@ -13625,6 +13662,7 @@
 
         async function selectInboxChat(sessionId) {
             inboxSelectedSessionId = sessionId;
+            try { localStorage.setItem('croc_inbox_last_session', sessionId); } catch (e) {}
             renderInboxList();
             const composer = document.getElementById('inbox-composer');
             if (composer) composer.classList.remove('hidden');
@@ -13819,6 +13857,25 @@
                 alert('Error cambiando estado global del bot: ' + e.message);
             }
         }
+
+    
+        // Guardar posición de scroll por vista antes de recargar
+        let _scrollSaveTimer = null;
+        window.addEventListener('scroll', () => {
+            clearTimeout(_scrollSaveTimer);
+            _scrollSaveTimer = setTimeout(() => {
+                try {
+                    sessionStorage.setItem('croc_scroll_' + currentMainView, String(Math.round(window.scrollY)));
+                    localStorage.setItem('croc_scroll_' + currentMainView, String(Math.round(window.scrollY)));
+                } catch (e) {}
+            }, 150);
+        }, { passive: true });
+        window.addEventListener('beforeunload', () => {
+            try {
+                sessionStorage.setItem('croc_scroll_' + currentMainView, String(Math.round(window.scrollY)));
+                localStorage.setItem('croc_scroll_' + currentMainView, String(Math.round(window.scrollY)));
+            } catch (e) {}
+        });
 
     </script>
 
