@@ -1098,6 +1098,9 @@
                         <button onclick="setInboxFilter('instagram')" id="inbox-filter-instagram" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🟣 IG</button>
                         <button onclick="setInboxFilter('facebook')" id="inbox-filter-facebook" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🔵 FB</button>
                         <button onclick="setInboxFilter('paused')" id="inbox-filter-paused" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">⏸️ Pausados</button>
+                        <button onclick="setInboxFilter('venta')" id="inbox-filter-venta" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">💰 Ventas</button>
+                        <button onclick="setInboxFilter('repesca')" id="inbox-filter-repesca" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🎣 Repesca</button>
+                        <button onclick="setInboxFilter('queja')" id="inbox-filter-queja" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🚨 Quejas</button>
                     </div>
                 </div>
                 <div id="inbox-list-container" class="flex-1 overflow-y-auto divide-y divide-slate-800/70">
@@ -13453,7 +13456,7 @@
 
         function setInboxFilter(filter) {
             inboxChannelFilter = filter;
-            ['all', 'whatsapp', 'instagram', 'facebook', 'paused'].forEach(f => {
+            ['all', 'whatsapp', 'instagram', 'facebook', 'paused', 'venta', 'repesca', 'queja'].forEach(f => {
                 const b = document.getElementById(`inbox-filter-${f}`);
                 if (!b) return;
                 b.className = (f === filter)
@@ -13461,6 +13464,16 @@
                     : "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition";
             });
             renderInboxList();
+        }
+
+
+        function getInboxTagBadge(tag) {
+            const t = String(tag || 'consulta').toLowerCase();
+            if (t === 'venta') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-black">💰 Venta</span>';
+            if (t === 'queja') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40 font-black">🚨 Queja</span>';
+            if (t === 'vip') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-black">🎁 VIP 7%</span>';
+            if (t === 'repesca') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 font-black">🎣 Repesca</span>';
+            return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 font-semibold">💬 Consulta</span>';
         }
 
         function getInboxChannelMeta(ch) {
@@ -13475,8 +13488,10 @@
             if (!container) return;
             const q = (document.getElementById('inbox-search')?.value || '').trim().toLowerCase();
             const filtered = inboxConversations.filter(c => {
+                const tag = String(c.tag || 'consulta').toLowerCase();
                 if (inboxChannelFilter === 'paused' && !c.bot_paused) return false;
-                if (inboxChannelFilter !== 'all' && inboxChannelFilter !== 'paused' && String(c.channel || '').toLowerCase() !== inboxChannelFilter) return false;
+                if (['venta', 'repesca', 'queja'].includes(inboxChannelFilter) && tag !== inboxChannelFilter) return false;
+                if (['whatsapp', 'instagram', 'facebook'].includes(inboxChannelFilter) && String(c.channel || '').toLowerCase() !== inboxChannelFilter) return false;
                 if (q) {
                     const hay = `${c.client_name || ''} ${c.session_id || ''} ${c.last_message || ''}`.toLowerCase();
                     if (!hay.includes(q)) return false;
@@ -13509,6 +13524,7 @@
                             <span class="text-[10px] px-1.5 py-0.5 rounded border ${meta.badge} font-semibold flex items-center gap-1">
                                 <i class="${meta.icon}"></i> ${meta.label}
                             </span>
+                            ${getInboxTagBadge(c.tag)}
                             ${c.ad_id ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">Ad</span>` : ''}
                         </div>
                         <p class="text-[11px] text-slate-400 truncate mt-1.5">${safeMsg}</p>
@@ -13579,7 +13595,7 @@
                 container.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs">No hay mensajes guardados en esta conversación.</div>`;
                 return;
             }
-            container.innerHTML = inboxCurrentMessages.map(m => {
+            container.innerHTML = inboxCurrentMessages.filter(m => String(m.text || '').trim() !== '[CLAVAR_VISTO]').map(m => {
                 const txt = escapeHTML(m.text || '').replace(/\n/g, '<br>');
                 if (m.role === 'client') {
                     return `
