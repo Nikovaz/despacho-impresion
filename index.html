@@ -10367,17 +10367,29 @@
                 else if (price) caption += `💰 Precio Especial: ${price}\n`;
                 caption += `\n🚚 Envíos rápidos a domicilio en CABA, GBA y todo el país.\n💬 Comentá "PRECIO" o escribinos al DM / WhatsApp para reservar el tuyo antes de que se agote.\n\n#NachaHome #Blanqueria #Sabanas #Confort #DecoracionHogar #Acolchados #Edredon`;
             } else {
-                const intros = [
-                    `🔥 ${name || 'Nuevo Ingreso'} (${sku || 'NNN'}) — Diseño, durabilidad y estilo superior.`,
-                    `⚡ Llevá tu día a día al siguiente nivel con ${name || sku}. Calidad garantizada al mejor precio.`,
-                    `🚀 ¡Stock disponible en NNN Tienda! Conocé ${name || sku} ${isCarousel ? '(Deslizá para ver todas las fotos 👉)' : ''}`
+                const isBrossBoxer = /b[oó]xer|bross/i.test(`${name} ${features} ${sku}`);
+                const intros = isBrossBoxer ? [
+                    `🔥 ${name || 'Bóxer Bross London'} — Calidad original, calce perfecto y comodidad todo el día.`,
+                    `⚡ Renovate con ${name || sku} (Bross London original). Algodón con lycra que no se deforma.`,
+                    `🚀 ¡Volvió a entrar ${name || sku}! ${isCarousel ? 'Deslizá para ver todos los colores 👉' : 'Elegí tus colores favoritos 👉'}`
+                ] : [
+                    `🔥 ${name || 'Nuevo Ingreso'} — Calidad y diseño pensado para tu día a día.`,
+                    `⚡ Conocé ${name || sku} en Tienda NNN. Práctico, resistente y listo para enviar.`,
+                    `🚀 ¡Stock disponible en Tienda NNN! ${name || sku} ${isCarousel ? '(Deslizá para ver todas las fotos 👉)' : ''}`
                 ];
                 const intro = intros[apCaptionVariantIdx % intros.length];
                 caption = `${intro}\n\n`;
                 if (features) caption += `✔️ ${features}\n`;
-                if (variants) caption += `📐 Variantes / Medidas: ${variants}\n`;
-                if (price) caption += `💰 Precio: ${price}\n`;
-                caption += `\n📦 Envíos en el día en CABA y GBA • Venta por mayor y menor.\n👉 Pedí el tuyo ahora por WhatsApp desde el link en nuestra bio o escribinos por DM.\n\n#BrossLondon #NNN #ModaMasculina #BazarPremium #Tendencia #Mayorista`;
+                if (variants) caption += `📐 ${variants}\n`;
+                if (isBrossBoxer) {
+                    caption += `\n🔥 PROMO PACK x6 (S al XXL): $56.999 ($9.500 c/u) con ENVÍO GRATIS a todo CABA y GBA.\n`;
+                    caption += `🔥 Talles Especiales (3XL y 4XL): Pack x6 $67.999 con ENVÍO GRATIS.\n`;
+                    caption += `⏳ Promo válida SOLO hasta el 5 de enero • Pagás recién en mano al recibir (o transferencia).\n`;
+                    caption += `\n💬 Comentá "INFO" o tu talle y te pasamos los colores disponibles por privado al instante.\n\n#BrossLondon #TiendaNNN #BoxerBross #ModaMasculina #RopaInteriorMasculina #EnvioGratis`;
+                } else {
+                    if (price) caption += `💰 Precio: ${price}\n`;
+                    caption += `\n📦 Envíos rápidos a CABA, GBA y todo el país • Pagás al recibir en AMBA.\n💬 Comentá "INFO" o escribinos por privado para pedir el tuyo.\n\n#TiendaNNN #HogarYBazar #DecoHogar #Tendencia #EnviosATodoElPais`;
+                }
             }
 
             const textarea = document.getElementById('ap-input-caption');
