@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v26-persist-state';
+const CACHE_NAME = 'crocscale-v27-fix-reload-auth';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

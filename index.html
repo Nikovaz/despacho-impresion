@@ -3665,8 +3665,8 @@
                             modules_allowed: sessionData.modules_allowed || (isSuper ? ['dispatch', 'analytics', 'autopublisher', 'admin'] : ['dispatch', 'analytics', 'autopublisher']),
                             authHash: sessionData.authHash || ''
                         };
-                        applyUserPermissions();
                         document.getElementById('view-login').classList.add('hidden');
+                        applyUserPermissions();
                         
                         // Sincronizar inmediatamente con Supabase y activar listeners
                         syncCloudAppState(true);
@@ -13482,13 +13482,13 @@
         /* ====================================================== */
         /* INBOX OMNICANAL NNN (WA + IG + FB + CONTROL DE BOTS)   */
         /* ====================================================== */
-        const INBOX_API_BASE = 'https://n8n.totodrilo.cloud/webhook';
-        let inboxConversations = [];
-        let inboxBotStatus = { whatsapp: 'ON', ig_fb: 'ON' };
-        let inboxSelectedSessionId = null;
-        let inboxCurrentMessages = [];
-        let inboxChannelFilter = 'all';
-        let inboxPollTimer = null;
+        var INBOX_API_BASE = 'https://n8n.totodrilo.cloud/webhook';
+        var inboxConversations = [];
+        var inboxBotStatus = { whatsapp: 'ON', ig_fb: 'ON' };
+        var inboxSelectedSessionId = null;
+        var inboxCurrentMessages = [];
+        var inboxChannelFilter = 'all';
+        var inboxPollTimer = null;
 
         function initInboxView() {
             const savedFilter = localStorage.getItem('croc_inbox_last_filter');
@@ -13536,7 +13536,7 @@
             const icon = document.getElementById('inbox-refresh-icon');
             if (showSpin && icon) icon.classList.add('fa-spin');
             try {
-                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-list`);
+                const res = await fetch(`${INBOX_API_BASE || 'https://n8n.totodrilo.cloud/webhook'}/nnn-inbox-list`);
                 const data = await res.json();
                 if (data && data.ok) {
                     inboxConversations = Array.isArray(data.conversations) ? data.conversations : [];
@@ -13675,7 +13675,7 @@
                 container.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs">Cargando historial...</div>`;
             }
             try {
-                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-messages?session_id=${encodeURIComponent(sessionId)}`);
+                const res = await fetch(`${INBOX_API_BASE || 'https://n8n.totodrilo.cloud/webhook'}/nnn-inbox-messages?session_id=${encodeURIComponent(sessionId)}`);
                 const data = await res.json();
                 if (!data || !data.ok) return;
                 inboxCurrentMessages = Array.isArray(data.messages) ? data.messages : [];
