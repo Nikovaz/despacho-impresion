@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v21-autopub-copy';
+const CACHE_NAME = 'crocscale-v22-pack12-copy';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

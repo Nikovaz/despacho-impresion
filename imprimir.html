@@ -1761,7 +1761,13 @@
                             </button>
                         </div>
                     </div>
-                    <textarea id="ap-input-caption" rows="5" oninput="updateApInstagramPreview()" placeholder="Elegí un producto arriba y la IA va a redactar el texto listo para Instagram con precio, beneficios y hashtags..." class="w-full bg-slate-900 text-slate-100 text-xs rounded-2xl p-3.5 border border-slate-800 focus:outline-none focus:border-pink-500 leading-relaxed"></textarea>
+                    <div class="flex items-center gap-1.5 flex-wrap mb-2">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Modo Promo:</span>
+                        <button type="button" onclick="setApPromoMode('pack6')" id="ap-promo-pack6" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-pink-600 text-white transition">🔥 Pack x6 (WA/Redes)</button>
+                        <button type="button" onclick="setApPromoMode('pack12')" id="ap-promo-pack12" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">📦 Pack x12 Docena (15% OFF)</button>
+                        <button type="button" onclick="setApPromoMode('web15')" id="ap-promo-web15" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">💳 Web + 15% OFF Transf.</button>
+                    </div>
+                    <textarea id="ap-input-caption" rows="5" oninput="updateApInstagramPreview()" placeholder="Elegí un producto arriba y la IA va a redactar el texto listo para Instagram y Facebook con precio, promo y hashtags..." class="w-full bg-slate-900 text-slate-100 text-xs rounded-2xl p-3.5 border border-slate-800 focus:outline-none focus:border-pink-500 leading-relaxed"></textarea>
                 </div>
 
                 <!-- BOTONES FINALES DE PUBLICACIÓN -->
@@ -9596,7 +9602,7 @@
                                     category: 'Bross London • Bóxers (Por Color Individual)',
                                     price: '$9.500',
                                     variants: 'Talles S al XXL ($9.500) • Especiales 3XL y 4XL ($11.500)',
-                                    features: 'Material: Algodón 92% - Lycra 8%. Elástico personalizado Bross London de 40mm.',
+                                    features: 'Algodón 92% - Lycra 8%. Elástico personalizado Bross London de 40mm. Calce anatómico que no se deforma ni destiñe.',
                                     driveUrls: []
                                 });
 
@@ -9648,6 +9654,30 @@
                                 });
                             }
                         }
+                    });
+
+                    // Agregar Packs Generales (Pack x12 Docena y Pack x6 Surtido) arriba de todo
+                    nnnItems.push({
+                        sku: 'PACK-X12',
+                        name: 'Pack x12 Bóxers Bross London (Docena Surtida)',
+                        optionLabel: '🔥 PACK-X12 — Pack x12 Bóxers Bross London (Docena / 15% OFF Transf.)',
+                        category: 'Bross London • Bóxers (Líneas Completas / Todos Juntos)',
+                        price: '$113.999',
+                        variants: 'Talles S al XXL ($113.999 final con 15% OFF) • 3XL y 4XL ($135.999) • Colores y estampados surtidos sin repetir',
+                        features: 'Algodón 92% - Lycra 8%. Elástico personalizado Bross London de 40mm. Calce anatómico, no se deforma ni pierde color.',
+                        defaultPromoMode: 'pack12',
+                        driveUrls: []
+                    });
+                    nnnItems.push({
+                        sku: 'PACK-X6',
+                        name: 'Pack x6 Bóxers Bross London (Surtido)',
+                        optionLabel: '🔥 PACK-X6 — Pack x6 Bóxers Bross London (Promo $56.999 / Envío Gratis)',
+                        category: 'Bross London • Bóxers (Líneas Completas / Todos Juntos)',
+                        price: '$56.999',
+                        variants: 'Talles S al XXL ($56.999 / $9.500 c/u) • 3XL y 4XL ($67.999) • Colores y estampados surtidos',
+                        features: 'Algodón 92% - Lycra 8%. Elástico personalizado Bross London de 40mm. Calce anatómico, no se deforma ni pierde color.',
+                        defaultPromoMode: 'pack6',
+                        driveUrls: []
                     });
 
                     // Agregar primero las Líneas / Colecciones Completas de Bóxers (ej: TOKIO — Bóxer Bross Tokio Todos los colores)
@@ -10331,6 +10361,19 @@
             if (apSelectedStoryFiles.length > 0) renderApStoryFilesGrid();
         }
 
+        let apPromoMode = 'pack6';
+        function setApPromoMode(mode) {
+            apPromoMode = mode || 'pack6';
+            ['pack6', 'pack12', 'web15'].forEach(m => {
+                const b = document.getElementById(`ap-promo-${m}`);
+                if (!b) return;
+                b.className = (m === apPromoMode)
+                    ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-pink-600 text-white transition"
+                    : "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition";
+            });
+            if (typeof generateApSmartCaption === 'function') generateApSmartCaption(false);
+        }
+
         function generateApSmartCaption(nextVariant = false) {
             if (nextVariant) apCaptionVariantIdx = (apCaptionVariantIdx + 1) % 3;
 
@@ -10382,10 +10425,27 @@
                 if (features) caption += `✔️ ${features}\n`;
                 if (variants) caption += `📐 ${variants}\n`;
                 if (isBrossBoxer) {
-                    caption += `\n🔥 PROMO PACK x6 (S al XXL): $56.999 ($9.500 c/u) con ENVÍO GRATIS a todo CABA y GBA.\n`;
-                    caption += `🔥 Talles Especiales (3XL y 4XL): Pack x6 $67.999 con ENVÍO GRATIS.\n`;
-                    caption += `⏳ Promo válida SOLO hasta el 5 de enero • Pagás recién en mano al recibir (o transferencia).\n`;
-                    caption += `\n💬 Comentá "INFO" o tu talle y te pasamos los colores disponibles por privado al instante.\n\n#BrossLondon #TiendaNNN #BoxerBross #ModaMasculina #RopaInteriorMasculina #EnvioGratis`;
+                    const pMode = (/x12|docena/i.test(sku + ' ' + name) && apPromoMode === 'pack6') ? 'pack12' : (apPromoMode || 'pack6');
+                    if (pMode === 'pack12') {
+                        caption += `\n🔥 OFERTA PACK x12 (DOCENA) — 15% OFF por Transferencia o directo por acá:\n`;
+                        caption += `• Talles S al XXL: $113.999 ($9.500 c/u — precio final ya con el 15% OFF incluido) + ENVÍO GRATIS a todo AMBA e Interior.\n`;
+                        caption += `• Talles Especiales (3XL y 4XL): $135.999 (ya con el 15% OFF incluido) + ENVÍO GRATIS.\n`;
+                        caption += `💳 En tiendannn.com tenés precio de lista en cuotas, o 15% OFF abonando por transferencia.\n`;
+                        caption += `⏳ Promo válida SOLO hasta el 5 de enero • En CABA y GBA podés pagar en mano al recibir.\n`;
+                        caption += `\n💬 Comentá "DOCENA" o tu talle y te armamos el surtido sin repetir por privado.\n\n#BrossLondon #TiendaNNN #Packx12 #BoxerBross #ModaMasculina #EnvioGratis`;
+                    } else if (pMode === 'web15') {
+                        caption += `\n💳 15% OFF PAGANDO POR TRANSFERENCIA (o directo por WhatsApp / DM):\n`;
+                        caption += `• Pack x6 (S al XXL): $56.999 ($9.500 c/u ya con el 15% OFF aplicado) + ENVÍO GRATIS en CABA y GBA.\n`;
+                        caption += `• Pack x12 Docena (S al XXL): $113.999 (ya con el 15% OFF aplicado) + ENVÍO GRATIS a todo el país.\n`;
+                        caption += `• Talles Especiales (3XL y 4XL): Pack x6 $67.999 / Pack x12 $135.999.\n`;
+                        caption += `🌐 También podés comprar en cuotas en tiendannn.com • Promo válida SOLO hasta el 5 de enero.\n`;
+                        caption += `\n💬 Comentá "INFO" o tu talle y te pasamos los modelos en stock al privado.\n\n#BrossLondon #TiendaNNN #BoxerBross #ModaMasculina #EnvioGratis`;
+                    } else {
+                        caption += `\n🔥 PROMO PACK x6 (S al XXL): $56.999 ($9.500 c/u) con ENVÍO GRATIS a todo CABA y GBA.\n`;
+                        caption += `🔥 Talles Especiales (3XL y 4XL): Pack x6 $67.999 con ENVÍO GRATIS.\n`;
+                        caption += `⏳ Promo válida SOLO hasta el 5 de enero • Pagás recién en mano al recibir (o transferencia).\n`;
+                        caption += `\n💬 Comentá "INFO" o tu talle y te pasamos los colores disponibles por privado al instante.\n\n#BrossLondon #TiendaNNN #BoxerBross #ModaMasculina #RopaInteriorMasculina #EnvioGratis`;
+                    }
                 } else {
                     if (price) caption += `💰 Precio: ${price}\n`;
                     caption += `\n📦 Envíos rápidos a CABA, GBA y todo el país • Pagás al recibir en AMBA.\n💬 Comentá "INFO" o escribinos por privado para pedir el tuyo.\n\n#TiendaNNN #HogarYBazar #DecoHogar #Tendencia #EnviosATodoElPais`;
