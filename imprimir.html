@@ -187,6 +187,10 @@
                         <button onclick="switchMainView('autopublisher')" id="btn-nav-autopublisher" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
                             <i class="fa-brands fa-instagram text-pink-400"></i> <span class="hidden sm:inline">Autopublicador</span>
                         </button>
+                        <button onclick="switchMainView('inbox')" id="btn-nav-inbox" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-comments text-sky-400"></i> <span class="hidden sm:inline">Inbox</span>
+                            <span id="badge-nav-inbox" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-black">0</span>
+                        </button>
                         <!-- Pestaña de SuperAdmin para gestionar clientes -->
                         <button onclick="switchMainView('admin')" id="btn-nav-admin" class="px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-amber-400 hover:text-amber-300 transition flex items-center gap-1.5 hidden">
                             <i class="fa-solid fa-users-gear"></i> <span class="hidden sm:inline">Clientes & Poderes</span>
@@ -1049,6 +1053,90 @@
     <!-- ========================================== -->
     <!-- MODULE 2.5: AUTOPUBLICADOR IA (SAAS STUDIO) -->
     <!-- ========================================== -->
+    <!-- ====================================================== -->
+    <!-- VISTA INBOX OMNICANAL (WA + IG + FB + CONTROL BOTS)   -->
+    <!-- ====================================================== -->
+    <div id="view-inbox" class="no-print max-w-7xl mx-auto p-4 md:p-6 hidden space-y-4">
+        <!-- Header + Controles Globales de Bots -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <h2 class="text-lg md:text-xl font-black text-white flex items-center gap-2">
+                        <i class="fa-solid fa-comments text-sky-400"></i> Inbox Omnicanal NNN
+                    </h2>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                        WhatsApp · Instagram · Facebook
+                    </span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Respondé chats en vivo desde un solo lugar y pausá o reactivá la IA por chat o de forma global.</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="btn-global-bot-wa" onclick="toggleInboxGlobalBot('whatsapp')" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition flex items-center gap-1.5">
+                    <i class="fa-brands fa-whatsapp"></i> <span>Bot WA: ...</span>
+                </button>
+                <button id="btn-global-bot-ig" onclick="toggleInboxGlobalBot('ig_fb')" class="px-3 py-2 rounded-xl text-xs font-bold bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 transition flex items-center gap-1.5">
+                    <i class="fa-brands fa-instagram"></i> <span>Bot IG/FB: ...</span>
+                </button>
+                <button onclick="loadInboxConversations(true)" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+                    <i id="inbox-refresh-icon" class="fa-solid fa-rotate"></i> <span>Actualizar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel 2 Columnas -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Columna Izquierda: Lista de Conversaciones -->
+            <div class="lg:col-span-4 bg-slate-900/80 border border-slate-800 rounded-2xl flex flex-col overflow-hidden h-[70vh]">
+                <div class="p-3 border-b border-slate-800 space-y-2.5">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input id="inbox-search" type="text" oninput="renderInboxList()" placeholder="Buscar por nombre, tel/ID o mensaje..." class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button onclick="setInboxFilter('all')" id="inbox-filter-all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white transition">Todos</button>
+                        <button onclick="setInboxFilter('whatsapp')" id="inbox-filter-whatsapp" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🟢 WA</button>
+                        <button onclick="setInboxFilter('instagram')" id="inbox-filter-instagram" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🟣 IG</button>
+                        <button onclick="setInboxFilter('facebook')" id="inbox-filter-facebook" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🔵 FB</button>
+                        <button onclick="setInboxFilter('paused')" id="inbox-filter-paused" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">⏸️ Pausados</button>
+                    </div>
+                </div>
+                <div id="inbox-list-container" class="flex-1 overflow-y-auto divide-y divide-slate-800/70">
+                    <div class="p-8 text-center text-slate-500 text-xs">Cargando conversaciones...</div>
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Chat Activo -->
+            <div class="lg:col-span-8 bg-slate-900/80 border border-slate-800 rounded-2xl flex flex-col overflow-hidden h-[70vh]">
+                <!-- Header del chat seleccionado -->
+                <div id="inbox-chat-header" class="p-3.5 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-950/60">
+                    <div class="text-xs text-slate-400">Seleccioná un chat de la izquierda para ver los mensajes y responder.</div>
+                </div>
+
+                <!-- Mensajes -->
+                <div id="inbox-messages-container" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-950/40">
+                    <div class="h-full flex flex-col items-center justify-center text-slate-500 text-sm gap-2">
+                        <i class="fa-regular fa-comments text-3xl text-slate-700"></i>
+                        <span>Elegí una conversación para abrir el historial en vivo</span>
+                    </div>
+                </div>
+
+                <!-- Composer para responder -->
+                <div id="inbox-composer" class="p-3 border-t border-slate-800 bg-slate-950/70 hidden">
+                    <div class="flex items-end gap-2">
+                        <textarea id="inbox-reply-input" rows="2" onkeydown="handleInboxReplyKeydown(event)" placeholder="Escribí tu respuesta... (Enter para enviar, Shift+Enter nueva línea)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 resize-none"></textarea>
+                        <button id="btn-inbox-send" onclick="sendInboxReply()" class="px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black transition flex items-center gap-1.5 shadow-lg">
+                            <i class="fa-solid fa-paper-plane"></i> <span>Enviar</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between mt-1.5 text-[11px] text-slate-500">
+                        <span>Se envía directo por el canal del cliente y se guarda en Postgres como [Vendedor Humano Nicolás].</span>
+                        <span id="inbox-send-status" class="text-emerald-400 font-bold"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="view-autopublisher" class="no-print max-w-7xl mx-auto p-4 md:p-6 hidden space-y-6">
         <!-- HERO HEADER AUTOPUBLICADOR (LIMPIO Y AMIGABLE PARA CLIENTES) -->
         <header class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-fuchsia-950/35 border border-slate-800/90 p-5 sm:p-6 shadow-2xl">
@@ -5613,12 +5701,14 @@
             const btnCadete = document.getElementById('btn-nav-cadete');
             const btnAnalytics = document.getElementById('btn-nav-analytics');
             const btnAutopublisher = document.getElementById('btn-nav-autopublisher');
+            const btnInbox = document.getElementById('btn-nav-inbox');
             const btnAdmin = document.getElementById('btn-nav-admin');
 
             const viewDispatch = document.getElementById('view-dispatch');
             const viewCadete = document.getElementById('view-cadete');
             const viewAnalytics = document.getElementById('view-analytics');
             const viewAutopublisher = document.getElementById('view-autopublisher');
+            const viewInbox = document.getElementById('view-inbox');
             const viewAdmin = document.getElementById('view-admin');
 
             const baseInactive = "px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5";
@@ -5627,12 +5717,14 @@
             if (btnCadete) btnCadete.className = baseInactive;
             if (btnAnalytics) btnAnalytics.className = baseInactive;
             if (btnAutopublisher) btnAutopublisher.className = baseInactive;
+            if (btnInbox) btnInbox.className = baseInactive;
             if (btnAdmin) btnAdmin.className = baseInactive;
 
             if (viewDispatch) viewDispatch.classList.add('hidden');
             if (viewCadete) viewCadete.classList.add('hidden');
             if (viewAnalytics) viewAnalytics.classList.add('hidden');
             if (viewAutopublisher) viewAutopublisher.classList.add('hidden');
+            if (viewInbox) viewInbox.classList.add('hidden');
             if (viewAdmin) viewAdmin.classList.add('hidden');
 
             if (view === 'dispatch') {
@@ -5655,6 +5747,10 @@
                 if (btnAutopublisher) btnAutopublisher.className = "px-3 sm:px-4 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-pink-600 to-fuchsia-600 text-white transition flex items-center gap-1.5 shadow";
                 if (viewAutopublisher) viewAutopublisher.classList.remove('hidden');
                 initAutopublisherView();
+            } else if (view === 'inbox') {
+                if (btnInbox) btnInbox.className = "px-3 sm:px-4 py-2 rounded-lg text-xs font-bold bg-sky-600 text-white transition flex items-center gap-1.5 shadow";
+                if (viewInbox) viewInbox.classList.remove('hidden');
+                initInboxView();
             } else if (view === 'admin') {
                 if (btnAdmin) btnAdmin.className = "px-3 sm:px-4 py-2 rounded-lg text-xs font-bold bg-amber-600 text-white transition flex items-center gap-1.5 shadow";
                 if (viewAdmin) viewAdmin.classList.remove('hidden');
@@ -13281,6 +13377,331 @@
 
         // Inicializar aplicación
         initAuth();
+    
+        /* ====================================================== */
+        /* INBOX OMNICANAL NNN (WA + IG + FB + CONTROL DE BOTS)   */
+        /* ====================================================== */
+        const INBOX_API_BASE = 'https://n8n.totodrilo.cloud/webhook';
+        let inboxConversations = [];
+        let inboxBotStatus = { whatsapp: 'ON', ig_fb: 'ON' };
+        let inboxSelectedSessionId = null;
+        let inboxCurrentMessages = [];
+        let inboxChannelFilter = 'all';
+        let inboxPollTimer = null;
+
+        function initInboxView() {
+            loadInboxConversations(true);
+            if (!inboxPollTimer) {
+                inboxPollTimer = setInterval(() => {
+                    if (currentMainView === 'inbox') {
+                        loadInboxConversations(false);
+                        if (inboxSelectedSessionId) {
+                            loadInboxMessages(inboxSelectedSessionId, false);
+                        }
+                    }
+                }, 12000);
+            }
+        }
+
+        function updateGlobalBotButtons() {
+            const btnWa = document.getElementById('btn-global-bot-wa');
+            const btnIg = document.getElementById('btn-global-bot-ig');
+            const waOn = String(inboxBotStatus.whatsapp || 'ON').toUpperCase() !== 'OFF';
+            const igOn = String(inboxBotStatus.ig_fb || 'ON').toUpperCase() !== 'OFF';
+            if (btnWa) {
+                btnWa.className = waOn
+                    ? "px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition flex items-center gap-1.5"
+                    : "px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition flex items-center gap-1.5";
+                btnWa.innerHTML = `<i class="fa-brands fa-whatsapp"></i> <span>Bot WA: ${waOn ? 'ON' : 'OFF'}</span>`;
+            }
+            if (btnIg) {
+                btnIg.className = igOn
+                    ? "px-3 py-2 rounded-xl text-xs font-bold bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 transition flex items-center gap-1.5"
+                    : "px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition flex items-center gap-1.5";
+                btnIg.innerHTML = `<i class="fa-brands fa-instagram"></i> <span>Bot IG/FB: ${igOn ? 'ON' : 'OFF'}</span>`;
+            }
+        }
+
+        async function loadInboxConversations(showSpin = false) {
+            const icon = document.getElementById('inbox-refresh-icon');
+            if (showSpin && icon) icon.classList.add('fa-spin');
+            try {
+                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-list`);
+                const data = await res.json();
+                if (data && data.ok) {
+                    inboxConversations = Array.isArray(data.conversations) ? data.conversations : [];
+                    if (data.bot_status) inboxBotStatus = data.bot_status;
+                    updateGlobalBotButtons();
+                    renderInboxList();
+                    const totalUnread = inboxConversations.reduce((s, c) => s + (parseInt(c.unread_count || 0, 10) || 0), 0);
+                    const navBadge = document.getElementById('badge-nav-inbox');
+                    if (navBadge) {
+                        if (totalUnread > 0) {
+                            navBadge.innerText = totalUnread > 99 ? '99+' : totalUnread;
+                            navBadge.classList.remove('hidden');
+                        } else {
+                            navBadge.classList.add('hidden');
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('Error loading inbox conversations:', e);
+            } finally {
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        }
+
+        function setInboxFilter(filter) {
+            inboxChannelFilter = filter;
+            ['all', 'whatsapp', 'instagram', 'facebook', 'paused'].forEach(f => {
+                const b = document.getElementById(`inbox-filter-${f}`);
+                if (!b) return;
+                b.className = (f === filter)
+                    ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white transition"
+                    : "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition";
+            });
+            renderInboxList();
+        }
+
+        function getInboxChannelMeta(ch) {
+            const c = String(ch || '').toLowerCase();
+            if (c === 'whatsapp') return { label: 'WhatsApp', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30', icon: 'fa-brands fa-whatsapp' };
+            if (c === 'instagram') return { label: 'Instagram', badge: 'bg-pink-500/20 text-pink-300 border-pink-500/30', icon: 'fa-brands fa-instagram' };
+            return { label: 'Facebook', badge: 'bg-blue-500/20 text-blue-300 border-blue-500/30', icon: 'fa-brands fa-facebook-messenger' };
+        }
+
+        function renderInboxList() {
+            const container = document.getElementById('inbox-list-container');
+            if (!container) return;
+            const q = (document.getElementById('inbox-search')?.value || '').trim().toLowerCase();
+            const filtered = inboxConversations.filter(c => {
+                if (inboxChannelFilter === 'paused' && !c.bot_paused) return false;
+                if (inboxChannelFilter !== 'all' && inboxChannelFilter !== 'paused' && String(c.channel || '').toLowerCase() !== inboxChannelFilter) return false;
+                if (q) {
+                    const hay = `${c.client_name || ''} ${c.session_id || ''} ${c.last_message || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs">No hay chats en este filtro.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(c => {
+                const meta = getInboxChannelMeta(c.channel);
+                const isSel = c.session_id === inboxSelectedSessionId;
+                const unread = parseInt(c.unread_count || 0, 10) || 0;
+                const safeSid = escapeHTML(c.session_id);
+                const safeName = escapeHTML(c.client_name || c.session_id);
+                const safeMsg = escapeHTML(c.last_message || '(sin texto)');
+                return `
+                    <div onclick="selectInboxChat('${safeSid.replace(/'/g, "\'")}')" class="p-3 cursor-pointer transition ${isSel ? 'bg-sky-500/15 border-l-2 border-sky-400' : 'hover:bg-slate-800/50'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-white truncate">${safeName}</span>
+                            <div class="flex items-center gap-1 shrink-0">
+                                ${c.bot_paused ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">⏸️</span>' : ''}
+                                ${unread > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500 text-white font-black">${unread}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-1">
+                            <span class="text-[10px] px-1.5 py-0.5 rounded border ${meta.badge} font-semibold flex items-center gap-1">
+                                <i class="${meta.icon}"></i> ${meta.label}
+                            </span>
+                            ${c.ad_id ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">Ad</span>` : ''}
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate mt-1.5">${safeMsg}</p>
+                    </div>`;
+            }).join('');
+        }
+
+        async function selectInboxChat(sessionId) {
+            inboxSelectedSessionId = sessionId;
+            renderInboxList();
+            const composer = document.getElementById('inbox-composer');
+            if (composer) composer.classList.remove('hidden');
+            await loadInboxMessages(sessionId, true);
+        }
+
+        async function loadInboxMessages(sessionId, scrollBottom = true) {
+            const container = document.getElementById('inbox-messages-container');
+            if (scrollBottom && container) {
+                container.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs">Cargando historial...</div>`;
+            }
+            try {
+                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-messages?session_id=${encodeURIComponent(sessionId)}`);
+                const data = await res.json();
+                if (!data || !data.ok) return;
+                inboxCurrentMessages = Array.isArray(data.messages) ? data.messages : [];
+                const conv = data.conversation || inboxConversations.find(c => c.session_id === sessionId) || { session_id: sessionId, channel: 'whatsapp', bot_paused: false };
+                // Sync local list unread=0 & bot_paused
+                const idx = inboxConversations.findIndex(c => c.session_id === sessionId);
+                if (idx !== -1) {
+                    inboxConversations[idx] = { ...inboxConversations[idx], ...conv, unread_count: 0 };
+                    renderInboxList();
+                }
+                renderInboxChatHeader(conv);
+                renderInboxMessages(scrollBottom);
+            } catch (e) {
+                console.warn('Error loading messages:', e);
+            }
+        }
+
+        function renderInboxChatHeader(conv) {
+            const header = document.getElementById('inbox-chat-header');
+            if (!header) return;
+            const meta = getInboxChannelMeta(conv.channel);
+            const paused = Boolean(conv.bot_paused);
+            const safeSid = escapeHTML(conv.session_id);
+            const safeName = escapeHTML(conv.client_name || conv.session_id);
+            header.innerHTML = `
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-black text-white truncate">${safeName}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full border ${meta.badge} font-bold flex items-center gap-1">
+                            <i class="${meta.icon}"></i> ${meta.label}
+                        </span>
+                        ${conv.ad_id ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">🎯 Ad: ${escapeHTML(conv.ad_id)}</span>` : ''}
+                    </div>
+                    <div class="text-[11px] text-slate-500 font-mono mt-0.5">ID: ${safeSid}</div>
+                </div>
+                <button onclick="toggleInboxChatBot('${safeSid.replace(/'/g, "\'")}', ${!paused})" class="px-3 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 shrink-0 ${paused ? 'bg-rose-600 hover:bg-rose-500 text-white shadow' : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'}">
+                    <i class="fa-solid ${paused ? 'fa-play' : 'fa-pause'}"></i>
+                    <span>${paused ? 'Bot Pausado (Activar)' : 'Bot ON (Pausar)'}</span>
+                </button>`;
+        }
+
+        function renderInboxMessages(scrollBottom = true) {
+            const container = document.getElementById('inbox-messages-container');
+            if (!container) return;
+            if (inboxCurrentMessages.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs">No hay mensajes guardados en esta conversación.</div>`;
+                return;
+            }
+            container.innerHTML = inboxCurrentMessages.map(m => {
+                const txt = escapeHTML(m.text || '').replace(/\n/g, '<br>');
+                if (m.role === 'client') {
+                    return `
+                        <div class="flex justify-start">
+                            <div class="max-w-[80%] bg-slate-800 border border-slate-700 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs text-slate-100 leading-relaxed">
+                                <div class="text-[10px] font-bold text-slate-400 mb-1">Cliente</div>
+                                <div>${txt || '<span class="italic text-slate-500">(adjunto)</span>'}</div>
+                            </div>
+                        </div>`;
+                }
+                if (m.role === 'human') {
+                    return `
+                        <div class="flex justify-end">
+                            <div class="max-w-[80%] bg-sky-600/90 border border-sky-400/40 rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs text-white leading-relaxed shadow">
+                                <div class="text-[10px] font-bold text-sky-100 mb-1">👤 Nicolás (Vos)</div>
+                                <div>${txt}</div>
+                            </div>
+                        </div>`;
+                }
+                return `
+                    <div class="flex justify-end">
+                        <div class="max-w-[80%] bg-emerald-900/50 border border-emerald-500/30 rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs text-emerald-50 leading-relaxed">
+                            <div class="text-[10px] font-bold text-emerald-300 mb-1">🤖 Bot IA</div>
+                            <div>${txt}</div>
+                        </div>
+                    </div>`;
+            }).join('');
+            if (scrollBottom) {
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        function handleInboxReplyKeydown(ev) {
+            if (ev.key === 'Enter' && !ev.shiftKey) {
+                ev.preventDefault();
+                sendInboxReply();
+            }
+        }
+
+        async function sendInboxReply() {
+            if (!inboxSelectedSessionId) return;
+            const input = document.getElementById('inbox-reply-input');
+            const btn = document.getElementById('btn-inbox-send');
+            const status = document.getElementById('inbox-send-status');
+            const text = (input?.value || '').trim();
+            if (!text) return;
+
+            const conv = inboxConversations.find(c => c.session_id === inboxSelectedSessionId) || { channel: 'whatsapp' };
+            if (btn) btn.disabled = true;
+            if (status) status.innerText = 'Enviando...';
+
+            try {
+                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-send`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: inboxSelectedSessionId,
+                        channel: conv.channel || 'whatsapp',
+                        text: text,
+                        comment_id: conv.comment_id || ''
+                    })
+                });
+                const data = await res.json();
+                if (data && data.ok) {
+                    input.value = '';
+                    inboxCurrentMessages.push({ id: Date.now(), role: 'human', text });
+                    renderInboxMessages(true);
+                    if (status) status.innerText = '✅ Enviado';
+                    setTimeout(() => { if (status) status.innerText = ''; }, 2500);
+                    loadInboxConversations(false);
+                } else {
+                    if (status) status.innerText = '❌ Error: ' + (data?.error || 'No se pudo enviar');
+                }
+            } catch (e) {
+                if (status) status.innerText = '❌ Error de red';
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function toggleInboxChatBot(sessionId, paused) {
+            try {
+                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-toggle-bot`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ scope: 'chat', session_id: sessionId, paused: Boolean(paused) })
+                });
+                const data = await res.json();
+                if (data && data.ok) {
+                    const idx = inboxConversations.findIndex(c => c.session_id === sessionId);
+                    if (idx !== -1) {
+                        inboxConversations[idx].bot_paused = Boolean(paused);
+                        renderInboxChatHeader(inboxConversations[idx]);
+                        renderInboxList();
+                    }
+                }
+            } catch (e) {
+                alert('Error cambiando estado del bot en este chat: ' + e.message);
+            }
+        }
+
+        async function toggleInboxGlobalBot(channel) {
+            const curOn = String(inboxBotStatus[channel] || 'ON').toUpperCase() !== 'OFF';
+            const nextEnabled = !curOn;
+            const label = channel === 'whatsapp' ? 'WhatsApp' : 'Instagram + Facebook';
+            if (!confirm(`¿Seguro que querés ${nextEnabled ? 'PRENDER' : 'APAGAR'} el bot global de ${label}?`)) return;
+            try {
+                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-toggle-bot`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ scope: 'global', channel, enabled: nextEnabled })
+                });
+                const data = await res.json();
+                if (data && data.ok) {
+                    inboxBotStatus[channel] = nextEnabled ? 'ON' : 'OFF';
+                    updateGlobalBotButtons();
+                }
+            } catch (e) {
+                alert('Error cambiando estado global del bot: ' + e.message);
+            }
+        }
+
     </script>
 
     <!-- ========================================== -->

@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v18-months-from-oct2026';
+const CACHE_NAME = 'crocscale-v19-inbox-omnicanal';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
