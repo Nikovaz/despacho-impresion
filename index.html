@@ -13538,11 +13538,30 @@
         }
 
 
+        function formatInboxTime(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+        function formatInboxListDate(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            if (isNaN(d.getTime())) return '';
+            const now = new Date();
+            const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+            if (sameDay) return formatInboxTime(ts);
+            const yest = new Date(now);
+            yest.setDate(now.getDate() - 1);
+            if (d.getFullYear() === yest.getFullYear() && d.getMonth() === yest.getMonth() && d.getDate() === yest.getDate()) return 'Ayer';
+            return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
         function getInboxTagBadge(tag) {
             const t = String(tag || 'consulta').toLowerCase();
             if (t === 'venta') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-black">💰 Venta</span>';
             if (t === 'queja') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40 font-black">🚨 Queja</span>';
-            if (t === 'vip') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-black">🎁 VIP 7%</span>';
+            if (t === 'vip') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-black">🎁 VIP 5%</span>';
             if (t === 'repesca') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 font-black">🎣 Repesca</span>';
             return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 font-semibold">💬 Consulta</span>';
         }
@@ -13586,7 +13605,8 @@
                     <div onclick="selectInboxChat('${safeSid.replace(/'/g, "\'")}')" class="p-3 cursor-pointer transition ${isSel ? 'bg-sky-500/15 border-l-2 border-sky-400' : 'hover:bg-slate-800/50'}">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-bold text-white truncate">${safeName}</span>
-                            <div class="flex items-center gap-1 shrink-0">
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${c.updated_at ? `<span class="text-[10px] text-slate-400 font-mono">${formatInboxListDate(c.updated_at)}</span>` : ''}
                                 ${c.bot_paused ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">⏸️</span>' : ''}
                                 ${unread > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500 text-white font-black">${unread}</span>` : ''}
                             </div>
@@ -13668,6 +13688,8 @@
             }
             container.innerHTML = inboxCurrentMessages.filter(m => String(m.text || '').trim() !== '[CLAVAR_VISTO]').map(m => {
                 const txt = escapeHTML(m.text || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+                const timeStr = formatInboxTime(m.ts);
+                const timeHtml = timeStr ? `<div class="text-[10px] opacity-65 text-right mt-1 font-mono">${timeStr}</div>` : '';
                 const mediaHtml = (Array.isArray(m.media) && m.media.length > 0)
                     ? `<div class="mt-2 grid grid-cols-2 gap-1.5">${m.media.map(u => `<a href="${escapeHTML(u)}" target="_blank" rel="noopener"><img src="${escapeHTML(u)}" loading="lazy" class="rounded-xl max-h-44 w-full object-cover border border-white/10 hover:opacity-90 transition" onerror="this.style.display='none'"></a>`).join('')}</div>`
                     : '';
@@ -13678,6 +13700,7 @@
                                 <div class="text-[10px] font-bold text-slate-400 mb-1">Cliente</div>
                                 <div>${txt || (mediaHtml ? '' : '<span class="italic text-slate-500">(adjunto)</span>')}</div>
                                 ${mediaHtml}
+                                ${timeHtml}
                             </div>
                         </div>`;
                 }
@@ -13688,6 +13711,7 @@
                                 <div class="text-[10px] font-bold text-sky-100 mb-1">👤 Nicolás (Vos)</div>
                                 <div>${txt}</div>
                                 ${mediaHtml}
+                                ${timeHtml}
                             </div>
                         </div>`;
                 }
@@ -13697,6 +13721,7 @@
                             <div class="text-[10px] font-bold text-emerald-300 mb-1">🤖 Bot IA</div>
                             <div>${txt}</div>
                             ${mediaHtml}
+                            ${timeHtml}
                         </div>
                     </div>`;
             }).join('');
@@ -13738,7 +13763,7 @@
                 const data = await res.json();
                 if (data && data.ok) {
                     input.value = '';
-                    inboxCurrentMessages.push({ id: Date.now(), role: 'human', text });
+                    inboxCurrentMessages.push({ id: Date.now(), ts: new Date().toISOString(), role: 'human', text, media: [] });
                     renderInboxMessages(true);
                     if (status) status.innerText = '✅ Enviado';
                     setTimeout(() => { if (status) status.innerText = ''; }, 2500);
