@@ -1,0 +1,6 @@
+node_modules/
+.env
+.env.*
+Autopublicador_Webhook_Portal_PROD.json
+*_PROD.json
+*.n8n.json
