@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v29-fix-lote-manana';
+const CACHE_NAME = 'crocscale-v19-reels-motions-catalog';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
