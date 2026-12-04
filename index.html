@@ -10425,10 +10425,18 @@
                     fetchApDriveFolderList(meta.storyFolderId)
                 ]);
                 if (Array.isArray(feedLive) && feedLive.length > 0) {
-                    apDriveFilesByStore[storeKey].feed = feedLive;
+                    const mergedFeed = [...(apDriveFilesByStore[storeKey].feed || [])];
+                    feedLive.forEach(lf => {
+                        if (lf && lf.id && !mergedFeed.some(ef => ef.id === lf.id)) mergedFeed.push(lf);
+                    });
+                    apDriveFilesByStore[storeKey].feed = mergedFeed;
                 }
                 if (Array.isArray(storyLive) && storyLive.length > 0) {
-                    apDriveFilesByStore[storeKey].story = storyLive;
+                    const mergedStory = [...(apDriveFilesByStore[storeKey].story || [])];
+                    storyLive.forEach(ls => {
+                        if (ls && ls.id && !mergedStory.some(es => es.id === ls.id)) mergedStory.push(ls);
+                    });
+                    apDriveFilesByStore[storeKey].story = mergedStory;
                 }
             } catch (e) {
                 console.warn(`Aviso al sincronizar carpetas Drive de ${storeKey}:`, e);

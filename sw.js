@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v20-43-reels-calendar';
+const CACHE_NAME = 'crocscale-v21-merge-drive-calendar';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
