@@ -6019,7 +6019,7 @@
 
         function getBatchConfig(now = new Date()) {
             const day = now.getDay();
-            let currentBatchStart, currentBatchEnd, tabTodayLabel, tabTodayDesc, tabTomorrowLabel, tabTomorrowDesc;
+            let currentBatchStart, currentBatchEnd, todayDispatchDate, tomorrowDispatchDate, tabTodayLabel, tabTodayDesc, tabTomorrowLabel, tabTomorrowDesc;
 
             // CORTE DIARIO 23:59 HS (DE UN DÍA PARA EL OTRO — ALINEADO 100% CON LOS BOTS)
             // Todo lo que entra HOY (00:00 a 23:59 hs) sale el próximo día hábil (Lote de Mañana / Lunes)
@@ -6027,6 +6027,8 @@
                 // Lunes: Hoy se despacha Viernes 00:00 a Domingo 23:59 | Lo que entra hoy Lunes sale Mañana Martes
                 currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3, 0, 0, 0);
                 currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+                todayDispatchDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                tomorrowDispatchDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
                 tabTodayLabel = "Lote de Hoy Lunes (Corte 23:59 hs)";
                 tabTodayDesc = "Acumulado Fin de Semana (Viernes a Domingo 23:59 hs)";
                 tabTomorrowLabel = "Lote de Mañana (Martes)";
@@ -6035,6 +6037,8 @@
                 // Viernes: Hoy se despacha Jueves 00:00 a 23:59 | Lo que entra hoy Viernes sale el Lunes
                 currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
                 currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+                todayDispatchDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                tomorrowDispatchDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
                 tabTodayLabel = "Lote de Hoy Viernes (Corte 23:59 hs)";
                 tabTodayDesc = "Pedidos entrados ayer Jueves (se despachan hoy Viernes)";
                 tabTomorrowLabel = "Lote del Lunes (Fin de Semana)";
@@ -6043,6 +6047,8 @@
                 // Sábado: Todo Viernes 00:00 a Domingo 23:59 sale el Lunes
                 currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
                 currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2, 0, 0, 0);
+                todayDispatchDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
+                tomorrowDispatchDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
                 tabTodayLabel = "Lote del Lunes (Acumulado Finde)";
                 tabTodayDesc = "Viernes a Domingo 23:59 hs (Se despacha el Lunes)";
                 tabTomorrowLabel = "Lote del Martes";
@@ -6051,6 +6057,8 @@
                 // Domingo: Todo Viernes 00:00 a Domingo 23:59 sale mañana Lunes
                 currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2, 0, 0, 0);
                 currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+                todayDispatchDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+                tomorrowDispatchDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
                 tabTodayLabel = "Lote del Lunes (Acumulado Finde)";
                 tabTodayDesc = "Viernes a Domingo 23:59 hs (Se despacha mañana Lunes)";
                 tabTomorrowLabel = "Lote del Martes";
@@ -6059,13 +6067,15 @@
                 // Martes, Miércoles, Jueves: Hoy se despacha lo de ayer (00:00 a 23:59 hs) | Lo de hoy sale mañana
                 currentBatchStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
                 currentBatchEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+                todayDispatchDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                tomorrowDispatchDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
                 tabTodayLabel = "Lote de Hoy (Corte 23:59 hs)";
                 tabTodayDesc = "Pedidos entrados ayer hasta las 23:59 hs";
                 tabTomorrowLabel = "Lote de Mañana";
                 tabTomorrowDesc = "Pedidos entrados hoy (salen mañana de 17 a 22 hs)";
             }
 
-            return { currentBatchStart, currentBatchEnd, tabTodayLabel, tabTodayDesc, tabTomorrowLabel, tabTomorrowDesc };
+            return { currentBatchStart, currentBatchEnd, todayDispatchDate, tomorrowDispatchDate, tabTodayLabel, tabTodayDesc, tabTomorrowLabel, tabTomorrowDesc };
         }
 
         /* ====================================================== */
@@ -6295,7 +6305,7 @@
 
         function categorizeDispatchOrders(orders) {
             const nowDate = new Date();
-            const { currentBatchStart, currentBatchEnd, tabTodayLabel, tabTodayDesc, tabTomorrowLabel, tabTomorrowDesc } = getBatchConfig(nowDate);
+            const { currentBatchStart, currentBatchEnd, todayDispatchDate, tomorrowDispatchDate, tabTodayLabel, tabTodayDesc, tabTomorrowLabel, tabTomorrowDesc } = getBatchConfig(nowDate);
 
             const elTodayLabel = document.getElementById('label-tab-today');
             const elTodayDesc = document.getElementById('desc-tab-today');
@@ -6315,19 +6325,25 @@
             const historyBatch = filterOrdersByDispatchCycle(orders);
 
             const todayStr = toLocalIsoDate(nowDate);
+            const todayDispatchStr = toLocalIsoDate(todayDispatchDate);
+            const tomorrowDispatchStr = toLocalIsoDate(tomorrowDispatchDate);
 
             orders.forEach(order => {
                 const schedDate = normalizeScheduledDate(order.fecha_programada);
 
                 // 1. Si tiene fecha programada explícita (desde Sheets o botón Programar)
                 if (schedDate) {
-                    if (schedDate > todayStr) {
-                        scheduledBatch.push(order);
-                    } else if (schedDate === todayStr) {
-                        // Programado para HOY: entra directo al lote de hoy sin importar cuándo se creó
+                    if (schedDate >= todayStr && schedDate <= todayDispatchStr) {
+                        // Despacho de HOY (o Lunes si estamos en fin de semana): entra directo al Lote de Hoy
                         todayBatch.push(order);
+                    } else if (schedDate > todayDispatchStr && schedDate <= tomorrowDispatchStr) {
+                        // Despacho del PRÓXIMO DÍA HÁBIL (mañana / lunes): entra directo al Lote de Mañana
+                        tomorrowBatch.push(order);
+                    } else if (schedDate > tomorrowDispatchStr) {
+                        // Fechas estrictamente futuras (pasado mañana en adelante): Programados
+                        scheduledBatch.push(order);
                     }
-                    return; // No mezclar con lógica normal ni con mañana
+                    return; // No mezclar con lógica normal
                 }
 
                 // 2. Lógica normal por horario de corte 23:59 hs
