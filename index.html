@@ -1074,7 +1074,7 @@
             <div>
                 <div class="flex items-center gap-2.5 flex-wrap">
                     <h2 class="text-lg md:text-xl font-black text-white flex items-center gap-2">
-                        <i class="fa-solid fa-comments text-sky-400"></i> Inbox Omnicanal NNN
+                        <i class="fa-solid fa-comments text-sky-400"></i> <span id="inbox-brand-title">Inbox Omnicanal CrocScale IA</span>
                     </h2>
                     <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
                         WhatsApp · Instagram · Facebook
@@ -1083,6 +1083,14 @@
                 <p class="text-xs text-slate-400 mt-1">Respondé chats en vivo desde un solo lugar y pausá o reactivá la IA por chat o de forma global.</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
+                <div id="inbox-store-selector" class="flex items-center bg-slate-950/90 rounded-xl p-1 border border-slate-800 shadow-inner">
+                    <button onclick="switchInboxStore('crocscale')" id="btn-inbox-store-crocscale" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white transition flex items-center gap-1.5 shadow">
+                        <span>🐊</span> CrocScale IA
+                    </button>
+                    <button onclick="switchInboxStore('nnn')" id="btn-inbox-store-nnn" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-shirt"></i> NNN
+                    </button>
+                </div>
                 <button id="btn-global-bot-wa" onclick="toggleInboxGlobalBot('whatsapp')" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition flex items-center gap-1.5">
                     <i class="fa-brands fa-whatsapp"></i> <span>Bot WA: ...</span>
                 </button>
@@ -1110,6 +1118,7 @@
                         <button onclick="setInboxFilter('instagram')" id="inbox-filter-instagram" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🟣 IG</button>
                         <button onclick="setInboxFilter('facebook')" id="inbox-filter-facebook" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🔵 FB</button>
                         <button onclick="setInboxFilter('paused')" id="inbox-filter-paused" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">⏸️ Pausados</button>
+                        <button onclick="setInboxFilter('prospeccion')" id="inbox-filter-prospeccion" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🎯 Prospección</button>
                         <button onclick="setInboxFilter('venta')" id="inbox-filter-venta" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">💰 Ventas</button>
                         <button onclick="setInboxFilter('repesca')" id="inbox-filter-repesca" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🎣 Repesca</button>
                         <button onclick="setInboxFilter('ya_vendido')" id="inbox-filter-ya_vendido" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">✅ Ya Vendidos</button>
@@ -14051,9 +14060,12 @@
         // (initAuth movido al final del script tras inicializar Inbox)
     
         /* ====================================================== */
-        /* INBOX OMNICANAL NNN (WA + IG + FB + CONTROL DE BOTS)   */
+        /* INBOX OMNICANAL MULTI-MARCA (CROCSCALE IA + NNN)       */
         /* ====================================================== */
         var INBOX_API_BASE = 'https://n8n.totodrilo.cloud/webhook';
+        var inboxActiveStore = (function() {
+            try { return localStorage.getItem('croc_inbox_store') || 'crocscale'; } catch (e) { return 'crocscale'; }
+        })();
         var inboxConversations = [];
         var inboxBotStatus = { whatsapp: 'ON', ig_fb: 'ON' };
         var inboxSelectedSessionId = null;
@@ -14061,14 +14073,52 @@
         var inboxChannelFilter = 'all';
         var inboxPollTimer = null;
 
+        function getInboxApiPrefix() {
+            return inboxActiveStore === 'nnn' ? 'nnn' : 'crocscale';
+        }
+
+        function updateInboxStoreUI() {
+            const isCroc = inboxActiveStore !== 'nnn';
+            const title = document.getElementById('inbox-brand-title');
+            if (title) title.textContent = isCroc ? 'Inbox Omnicanal CrocScale IA' : 'Inbox Omnicanal NNN';
+            const bCroc = document.getElementById('btn-inbox-store-crocscale');
+            const bNnn = document.getElementById('btn-inbox-store-nnn');
+            if (bCroc) {
+                bCroc.className = isCroc
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white transition flex items-center gap-1.5 shadow'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5';
+            }
+            if (bNnn) {
+                bNnn.className = !isCroc
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-sky-600 to-indigo-600 text-white transition flex items-center gap-1.5 shadow'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5';
+            }
+        }
+
+        function switchInboxStore(store) {
+            inboxActiveStore = (store === 'nnn') ? 'nnn' : 'crocscale';
+            try { localStorage.setItem('croc_inbox_store', inboxActiveStore); } catch (e) {}
+            inboxSelectedSessionId = null;
+            inboxCurrentMessages = [];
+            updateInboxStoreUI();
+            const header = document.getElementById('inbox-chat-header');
+            if (header) header.innerHTML = '<div class="text-xs text-slate-400">Seleccioná un chat de la izquierda para ver los mensajes y responder.</div>';
+            const msgs = document.getElementById('inbox-messages-container');
+            if (msgs) msgs.innerHTML = '<div class="h-full flex flex-col items-center justify-center text-slate-500 text-sm gap-2"><i class="fa-regular fa-comments text-3xl text-slate-700"></i><span>Elegí una conversación para abrir el historial en vivo</span></div>';
+            const comp = document.getElementById('inbox-composer');
+            if (comp) comp.classList.add('hidden');
+            loadInboxConversations(true);
+        }
+
         function initInboxView() {
+            updateInboxStoreUI();
             const savedFilter = localStorage.getItem('croc_inbox_last_filter');
             if (savedFilter && savedFilter !== inboxChannelFilter) {
                 setInboxFilter(savedFilter);
             }
-            const savedSid = localStorage.getItem('croc_inbox_last_session');
+            const savedSid = localStorage.getItem('croc_inbox_last_session_' + getInboxApiPrefix());
             loadInboxConversations(true).then(() => {
-                if (savedSid && !inboxSelectedSessionId) {
+                if (savedSid && !inboxSelectedSessionId && inboxConversations.some(c => c.session_id === savedSid)) {
                     selectInboxChat(savedSid);
                 }
             });
@@ -14107,7 +14157,7 @@
             const icon = document.getElementById('inbox-refresh-icon');
             if (showSpin && icon) icon.classList.add('fa-spin');
             try {
-                const res = await fetch(`${INBOX_API_BASE || 'https://n8n.totodrilo.cloud/webhook'}/nnn-inbox-list`);
+                const res = await fetch(`${INBOX_API_BASE || 'https://n8n.totodrilo.cloud/webhook'}/${getInboxApiPrefix()}-inbox-list`);
                 const data = await res.json();
                 if (data && data.ok) {
                     inboxConversations = Array.isArray(data.conversations) ? data.conversations : [];
@@ -14135,7 +14185,7 @@
         function setInboxFilter(filter) {
             inboxChannelFilter = filter;
             try { localStorage.setItem('croc_inbox_last_filter', filter); } catch (e) {}
-            ['all', 'whatsapp', 'instagram', 'facebook', 'paused', 'venta', 'ya_vendido', 'cancelado', 'repesca', 'queja'].forEach(f => {
+            ['all', 'whatsapp', 'instagram', 'facebook', 'paused', 'prospeccion', 'venta', 'ya_vendido', 'cancelado', 'repesca', 'queja'].forEach(f => {
                 const b = document.getElementById(`inbox-filter-${f}`);
                 if (!b) return;
                 b.className = (f === filter)
@@ -14169,6 +14219,7 @@
             const t = String(tag || 'consulta').toLowerCase();
             if (t === 'cancelado') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/50 font-black">❌ Cancelado</span>';
             if (t === 'ya_vendido') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-black">✅ Ya Vendido</span>';
+            if (t === 'prospeccion') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-300 border border-indigo-500/50 font-black">🎯 Prospección</span>';
             if (t === 'venta') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-black">💰 Venta</span>';
             if (t === 'queja') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40 font-black">🚨 Queja</span>';
             if (t === 'vip') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-black">🎁 VIP 5%</span>';
@@ -14190,7 +14241,7 @@
             const filtered = inboxConversations.filter(c => {
                 const tag = String(c.tag || 'consulta').toLowerCase();
                 if (inboxChannelFilter === 'paused' && !c.bot_paused) return false;
-                if (['venta', 'ya_vendido', 'cancelado', 'repesca', 'queja'].includes(inboxChannelFilter) && tag !== inboxChannelFilter) return false;
+                if (['prospeccion', 'venta', 'ya_vendido', 'cancelado', 'repesca', 'queja'].includes(inboxChannelFilter) && tag !== inboxChannelFilter) return false;
                 if (['whatsapp', 'instagram', 'facebook'].includes(inboxChannelFilter) && String(c.channel || '').toLowerCase() !== inboxChannelFilter) return false;
                 if (q) {
                     const hay = `${c.client_name || ''} ${c.session_id || ''} ${c.last_message || ''}`.toLowerCase();
@@ -14235,7 +14286,7 @@
 
         async function selectInboxChat(sessionId) {
             inboxSelectedSessionId = sessionId;
-            try { localStorage.setItem('croc_inbox_last_session', sessionId); } catch (e) {}
+            try { localStorage.setItem('croc_inbox_last_session_' + getInboxApiPrefix(), sessionId); } catch (e) {}
             renderInboxList();
             const composer = document.getElementById('inbox-composer');
             if (composer) composer.classList.remove('hidden');
@@ -14248,7 +14299,7 @@
                 container.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs">Cargando historial...</div>`;
             }
             try {
-                const res = await fetch(`${INBOX_API_BASE || 'https://n8n.totodrilo.cloud/webhook'}/nnn-inbox-messages?session_id=${encodeURIComponent(sessionId)}`);
+                const res = await fetch(`${INBOX_API_BASE || 'https://n8n.totodrilo.cloud/webhook'}/${getInboxApiPrefix()}-inbox-messages?session_id=${encodeURIComponent(sessionId)}`);
                 const data = await res.json();
                 if (!data || !data.ok) return;
                 inboxCurrentMessages = Array.isArray(data.messages) ? data.messages : [];
@@ -14293,6 +14344,7 @@
                 <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
                     <select id="inbox-chat-tag-select" onchange="setInboxChatTag('${escapedJsSid}', this.value)" title="Cambiar etiqueta manualmente (se guarda fijo en la nube)" class="bg-slate-900 text-slate-100 text-xs font-bold rounded-xl px-2.5 py-2 border border-slate-700 hover:border-sky-500 focus:outline-none focus:border-sky-500 cursor-pointer">
                         <option value="" ${!manualTag ? '' : ''}>✨ Auto (IA)</option>
+                        <option value="prospeccion" ${selVal === 'prospeccion' ? 'selected' : ''}>🎯 Prospección</option>
                         <option value="venta" ${selVal === 'venta' ? 'selected' : ''}>💰 Venta</option>
                         <option value="ya_vendido" ${selVal === 'ya_vendido' ? 'selected' : ''}>✅ Ya Vendido</option>
                         <option value="cancelado" ${selVal === 'cancelado' ? 'selected' : ''}>❌ Cancelado</option>
@@ -14319,7 +14371,7 @@
                 renderInboxList();
             }
             try {
-                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-set-tag`, {
+                const res = await fetch(`${INBOX_API_BASE}/${getInboxApiPrefix()}-inbox-set-tag`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
                     body: JSON.stringify({ session_id: sessionId, tag: newTag })
@@ -14417,7 +14469,7 @@
             if (status) status.innerText = 'Enviando...';
 
             try {
-                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-send`, {
+                const res = await fetch(`${INBOX_API_BASE}/${getInboxApiPrefix()}-inbox-send`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
                     body: JSON.stringify({
@@ -14447,7 +14499,7 @@
 
         async function toggleInboxChatBot(sessionId, paused) {
             try {
-                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-toggle-bot`, {
+                const res = await fetch(`${INBOX_API_BASE}/${getInboxApiPrefix()}-inbox-toggle-bot`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
                     body: JSON.stringify({ scope: 'chat', session_id: sessionId, paused: Boolean(paused) })
@@ -14470,9 +14522,10 @@
             const curOn = String(inboxBotStatus[channel] || 'ON').toUpperCase() !== 'OFF';
             const nextEnabled = !curOn;
             const label = channel === 'whatsapp' ? 'WhatsApp' : 'Instagram + Facebook';
-            if (!confirm(`¿Seguro que querés ${nextEnabled ? 'PRENDER' : 'APAGAR'} el bot global de ${label}?`)) return;
+            const brandLabel = inboxActiveStore === 'nnn' ? 'NNN' : 'CrocScale IA';
+            if (!confirm(`¿Seguro que querés ${nextEnabled ? 'PRENDER' : 'APAGAR'} el bot global de ${label} (${brandLabel})?`)) return;
             try {
-                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-toggle-bot`, {
+                const res = await fetch(`${INBOX_API_BASE}/${getInboxApiPrefix()}-inbox-toggle-bot`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
                     body: JSON.stringify({ scope: 'global', channel, enabled: nextEnabled })
