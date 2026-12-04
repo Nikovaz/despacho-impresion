@@ -14264,7 +14264,11 @@
             const meta = getInboxChannelMeta(conv.channel);
             const paused = Boolean(conv.bot_paused);
             const safeSid = escapeHTML(conv.session_id);
+            const escapedJsSid = safeSid.replace(/'/g, "\\'");
             const safeName = escapeHTML(conv.client_name || conv.session_id);
+            const manualTag = String(conv.manual_tag || '').toLowerCase();
+            const curTag = String(conv.tag || 'consulta').toLowerCase();
+            const selVal = manualTag || curTag;
             header.innerHTML = `
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
@@ -14272,14 +14276,66 @@
                         <span class="text-[10px] px-2 py-0.5 rounded-full border ${meta.badge} font-bold flex items-center gap-1">
                             <i class="${meta.icon}"></i> ${meta.label}
                         </span>
+                        ${getInboxTagBadge(curTag)}
+                        ${manualTag ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 font-bold" title="Etiqueta fijada manualmente">📌 Manual</span>' : ''}
                         ${conv.ad_id ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">🎯 Ad: ${escapeHTML(conv.ad_id)}</span>` : ''}
                     </div>
                     <div class="text-[11px] text-slate-500 font-mono mt-0.5">ID: ${safeSid}</div>
                 </div>
-                <button onclick="toggleInboxChatBot('${safeSid.replace(/'/g, "\'")}', ${!paused})" class="px-3 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 shrink-0 ${paused ? 'bg-rose-600 hover:bg-rose-500 text-white shadow' : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'}">
-                    <i class="fa-solid ${paused ? 'fa-play' : 'fa-pause'}"></i>
-                    <span>${paused ? 'Bot Pausado (Activar)' : 'Bot ON (Pausar)'}</span>
-                </button>`;
+                <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                    <select id="inbox-chat-tag-select" onchange="setInboxChatTag('${escapedJsSid}', this.value)" title="Cambiar etiqueta manualmente (se guarda fijo en la nube)" class="bg-slate-900 text-slate-100 text-xs font-bold rounded-xl px-2.5 py-2 border border-slate-700 hover:border-sky-500 focus:outline-none focus:border-sky-500 cursor-pointer">
+                        <option value="" ${!manualTag ? '' : ''}>✨ Auto (IA)</option>
+                        <option value="venta" ${selVal === 'venta' ? 'selected' : ''}>💰 Venta</option>
+                        <option value="ya_vendido" ${selVal === 'ya_vendido' ? 'selected' : ''}>✅ Ya Vendido</option>
+                        <option value="cancelado" ${selVal === 'cancelado' ? 'selected' : ''}>❌ Cancelado</option>
+                        <option value="repesca" ${selVal === 'repesca' ? 'selected' : ''}>🎣 Repesca</option>
+                        <option value="vip" ${selVal === 'vip' ? 'selected' : ''}>🎁 VIP 5%</option>
+                        <option value="queja" ${selVal === 'queja' ? 'selected' : ''}>🚨 Queja</option>
+                        <option value="consulta" ${selVal === 'consulta' ? 'selected' : ''}>💬 Consulta</option>
+                    </select>
+                    <button onclick="toggleInboxChatBot('${escapedJsSid}', ${!paused})" class="px-3 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 shrink-0 ${paused ? 'bg-rose-600 hover:bg-rose-500 text-white shadow' : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'}">
+                        <i class="fa-solid ${paused ? 'fa-play' : 'fa-pause'}"></i>
+                        <span>${paused ? 'Bot Pausado (Activar)' : 'Bot ON (Pausar)'}</span>
+                    </button>
+                </div>`;
+        }
+
+        async function setInboxChatTag(sessionId, newTag) {
+            const conv = inboxConversations.find(c => c.session_id === sessionId);
+            const prevTag = conv ? conv.tag : '';
+            const prevManual = conv ? conv.manual_tag : '';
+            if (conv) {
+                conv.manual_tag = newTag;
+                if (newTag) conv.tag = newTag;
+                renderInboxChatHeader(conv);
+                renderInboxList();
+            }
+            try {
+                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-set-tag`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+                    body: JSON.stringify({ session_id: sessionId, tag: newTag })
+                });
+                const data = await res.json();
+                if (data && data.ok && conv) {
+                    conv.tag = data.tag || newTag || 'consulta';
+                    conv.manual_tag = data.manual_tag || '';
+                    renderInboxChatHeader(conv);
+                    renderInboxList();
+                    // Si se marcó o desmarcó como cancelado, sincronizar Despacho y Rendición Moto
+                    if (newTag === 'cancelado' || prevTag === 'cancelado') {
+                        if (typeof fetchDispatchOrders === 'function') fetchDispatchOrders();
+                    }
+                }
+            } catch (e) {
+                console.error('Error guardando etiqueta manual:', e);
+                if (conv) {
+                    conv.tag = prevTag;
+                    conv.manual_tag = prevManual;
+                    renderInboxChatHeader(conv);
+                    renderInboxList();
+                }
+            }
         }
 
         function renderInboxMessages(scrollBottom = true) {

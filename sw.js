@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v31-restore-autopublisher';
+const CACHE_NAME = 'crocscale-v32-manual-inbox-tags';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
