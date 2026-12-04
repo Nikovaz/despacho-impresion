@@ -9643,6 +9643,1325 @@
             }
 
             if (currentApStore === 'crocscale') {
+                const lines = [];
+                lines.push(`🚀 ${cleanName} 🤖\n`);
+                if (features) lines.push(`⚡ ${features}\n`);
+                lines.push(`💬 Comentá "INFO" o envianos un DM para evaluar tu caso.`);
+                lines.push(`👉 Link en la bio para agendar una consultoría gratuita.`);
+                lines.push(`\n#CrocScaleIA #AutomatizacionIA #ChatbotWhatsApp #Ecommerce #InteligenciaArtificial`);
+                return lines.join('\n');
+            }
+
+            const lines = [];
+            lines.push(`🔥 ${cleanName} 🔥\n`);
+            if (cleanPrice) {
+                lines.push(`💰 Precio: ${cleanPrice}`);
+            }
+            if (features) {
+                lines.push(`✨ ${features}`);
+            }
+            lines.push(`\n📦 Envíos a todo el país.`);
+            lines.push(`👉 Comprá al link de la bio o por mensaje directo.`);
+            return lines.join('\n');
+        }
+
+        let apWebhookUrl = localStorage.getItem('croc_ap_webhook_url') || 'https://n8n.totodrilo.cloud/webhook/autopublicador-upload';
+        if (apWebhookUrl.includes('n8n.nicovaz.tech')) {
+            apWebhookUrl = 'https://n8n.totodrilo.cloud/webhook/autopublicador-upload';
+            localStorage.setItem('croc_ap_webhook_url', apWebhookUrl);
+        }
+
+        // Registro de Logs y Auditoría de Ejecuciones (n8n + Google Drive + Meta Graph API)
+        const DEFAULT_SEED_AP_LOGS = [
+            {
+                id: 'EXEC-85851',
+                timestamp: '2026-10-29T00:28:02.292Z',
+                dateFormatted: '28/10/2026 21:28:02 hs',
+                store: 'nnn',
+                action: '🚀 Publicar Ahora (Webhook Portal #85851)',
+                level: 'warning',
+                sku: 'L25919',
+                productName: 'Set Cuchillos ($18.000)',
+                feedSchedule: '18:00 hs (Inmediato)',
+                storySchedule: '09:30 hs',
+                igPostId: '18120058873971044',
+                igStoryIds: '',
+                feedFiles: [{ id: '1yB121eFI7Akd8uioq9cjz8eRdGZ_zIgY', name: '28.10_L25919.jpg', role: 'feed' }],
+                storyFiles: [{ id: '1hf-t-5tu1t8K_BnOpPkYr-sR7NZU0uDg', name: '28.10_L25919_09hs.jpg', role: 'story' }],
+                summary: '✅ Post de Feed publicado en Instagram (@nnntienda.ar • ID: 18120058873971044) y ambos archivos subidos a Google Drive. ⚠️ La Story (28.10_L25919_09hs.jpg) se subió a Drive pero no se disparó en Meta porque el nodo 8c tenía executeOnce:true (¡Ya corregido en n8n y separado en Zona 4A + 4B 9:16!).',
+                rawDetails: {
+                    n8n_execution_id: '85851',
+                    ig_post_id: '18120058873971044',
+                    drive_feed_file: { id: '1yB121eFI7Akd8uioq9cjz8eRdGZ_zIgY', name: '28.10_L25919.jpg', folder: 'NNN.Public.2026' },
+                    drive_story_file: { id: '1hf-t-5tu1t8K_BnOpPkYr-sR7NZU0uDg', name: '28.10_L25919_09hs.jpg', folder: 'NNN.Story.2026' },
+                    fix_applied: 'Se desactivó executeOnce en nodo 8c de n8n (GFoaBXFcdpwAIxXS) y se dividió la carga en 4A (Publicación) y 4B (Story 9:16).'
+                }
+            },
+            {
+                id: 'EXEC-85638',
+                timestamp: '2026-10-28T22:00:46.940Z',
+                dateFormatted: '28/10/2026 19:00:46 hs',
+                store: 'nnn',
+                action: '⏰ Cron Automático 18:00 hs (Ejecución #85638)',
+                level: 'success',
+                sku: 'CRG-510',
+                productName: 'Art. CRG-510 (Carrusel 2 fotos + Story)',
+                feedSchedule: '18:00 hs',
+                storySchedule: '20:30 hs',
+                igPostId: '18010039740005258',
+                igStoryIds: '18127624081896291',
+                feedFiles: [
+                    { id: '1vwgRmT2g13FiJWdd66q4VIg4ixudBlZz', name: '28.10_CRG-510.jpg', role: 'feed' },
+                    { id: '1Wgmc8z6GGn7t-1BdqShpGWTSvQliITbY', name: '28.10_CRG-510.jpg', role: 'feed' }
+                ],
+                storyFiles: [
+                    { id: '1MMeE28Pdbus7w91RqRN88s895ln0Skja', name: '28.10_CRG-510_20hs.jpg', role: 'story' }
+                ],
+                summary: '✅ Carrusel de 2 fotos publicado en Feed (ID: 18010039740005258) + Story publicada en Meta (ID: 18127624081896291) y registrados en ContenidoNNN.',
+                rawDetails: {
+                    n8n_execution_id: '85638',
+                    ig_post_id: '18010039740005258',
+                    ig_story_ids: ['18127624081896291'],
+                    failed_stories: []
+                }
+            }
+        ];
+
+        let autopublisherLogs = [];
+        try {
+            const savedLogs = JSON.parse(localStorage.getItem('croc_autopublisher_logs_v1') || '[]');
+            const logMap = new Map();
+            DEFAULT_SEED_AP_LOGS.forEach(l => logMap.set(l.id, l));
+            if (Array.isArray(savedLogs)) {
+                savedLogs.forEach(l => {
+                    if (l && l.id) logMap.set(l.id, l);
+                });
+            }
+            autopublisherLogs = Array.from(logMap.values()).sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+            localStorage.setItem('croc_autopublisher_logs_v1', JSON.stringify(autopublisherLogs));
+        } catch (e) {
+            autopublisherLogs = [...DEFAULT_SEED_AP_LOGS];
+        }
+
+        function addAutopublisherLog(entry) {
+            const now = new Date();
+            const fullEntry = {
+                id: entry.id || `LOG-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                timestamp: entry.timestamp || now.toISOString(),
+                dateFormatted: entry.dateFormatted || `${now.toLocaleDateString('es-AR')} ${now.toLocaleTimeString('es-AR')} hs`,
+                store: entry.store || currentApStore,
+                action: entry.action || 'Operación Autopublicador',
+                level: entry.level || 'info', // 'success' | 'warning' | 'error' | 'info'
+                sku: entry.sku || '-',
+                productName: entry.productName || '',
+                feedSchedule: entry.feedSchedule || '18:00 hs',
+                storySchedule: entry.storySchedule || '20:30 hs',
+                igPostId: entry.igPostId || '',
+                igStoryIds: entry.igStoryIds || '',
+                feedFiles: entry.feedFiles || [],
+                storyFiles: entry.storyFiles || [],
+                summary: entry.summary || '',
+                rawDetails: entry.rawDetails || {}
+            };
+            autopublisherLogs = [fullEntry, ...autopublisherLogs.filter(x => x.id !== fullEntry.id)].slice(0, 100);
+            localStorage.setItem('croc_autopublisher_logs_v1', JSON.stringify(autopublisherLogs));
+            renderAutopublisherLogs();
+        }
+
+        function clearAutopublisherLogs() {
+            if (!confirm('¿Limpiar el historial local de logs de prueba? (Se conservarán las ejecuciones reales de n8n)')) return;
+            autopublisherLogs = [...DEFAULT_SEED_AP_LOGS];
+            localStorage.setItem('croc_autopublisher_logs_v1', JSON.stringify(autopublisherLogs));
+            renderAutopublisherLogs();
+        }
+
+        function openApLogsSection() {
+            switchApSubTab('logs');
+            const sec = document.getElementById('ap-bottom-tabs-section');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function toggleApLogRawJson(logId) {
+            const el = document.getElementById(`ap-log-raw-${logId}`);
+            if (el) el.classList.toggle('hidden');
+        }
+
+        function renderAutopublisherLogs() {
+            const storeLogs = autopublisherLogs.filter(l => !l.store || l.store === currentApStore);
+            const countHdr = document.getElementById('ap-header-logs-count');
+            const countTab = document.getElementById('ap-tab-count-logs');
+            if (countHdr) countHdr.innerText = storeLogs.length;
+            if (countTab) countTab.innerText = storeLogs.length;
+
+            const badgeStyles = {
+                success: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                warning: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                error: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+                info: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30'
+            };
+            const badgeLabels = {
+                success: '✅ ÉXITO COMPLETO',
+                warning: '⚠️ PARCIAL / AVISO',
+                error: '❌ ERROR DETECTADO',
+                info: 'ℹ️ INFO / SINCRONIZACIÓN'
+            };
+
+            // 1. Renderizar Mini-Consola en vivo dentro del Creator Studio (últimos 4 logs)
+            const miniBox = document.getElementById('ap-mini-logs-container');
+            if (miniBox) {
+                if (storeLogs.length === 0) {
+                    miniBox.innerHTML = `<div class="text-slate-500 text-center py-3">Sin ejecuciones registradas todavía.</div>`;
+                } else {
+                    miniBox.innerHTML = storeLogs.slice(0, 4).map(l => {
+                        const bStyle = badgeStyles[l.level] || badgeStyles.info;
+                        return `
+                            <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-col gap-1">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded text-[9px] font-extrabold border ${bStyle}">${badgeLabels[l.level] || 'LOG'}</span>
+                                        <span class="font-bold text-white">${escapeHTML(l.sku)} — ${escapeHTML(l.productName || l.action)}</span>
+                                    </div>
+                                    <span class="text-[10px] font-mono text-slate-400">${escapeHTML(l.dateFormatted)}</span>
+                                </div>
+                                <div class="text-slate-300 text-[11px] leading-snug">${escapeHTML(l.summary)}</div>
+                                <div class="flex items-center gap-3 text-[10px] font-mono text-slate-400 flex-wrap pt-0.5">
+                                    ${l.igPostId ? `<span class="text-emerald-400">📸 IG Post ID: ${escapeHTML(l.igPostId)}</span>` : ''}
+                                    ${l.igStoryIds ? `<span class="text-cyan-400">📱 IG Story ID: ${escapeHTML(l.igStoryIds)}</span>` : '<span class="text-amber-300">📱 Story: Sin ID en Meta</span>'}
+                                    <span>⏰ Feed: ${escapeHTML(l.feedSchedule)} | Story: ${escapeHTML(l.storySchedule)}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // 2. Renderizar Vista Completa en Sub-Tab 4
+            const fullBox = document.getElementById('ap-full-logs-list');
+            if (fullBox) {
+                if (storeLogs.length === 0) {
+                    fullBox.innerHTML = `<div class="p-8 text-center text-slate-500">No hay logs registrados para esta tienda.</div>`;
+                } else {
+                    fullBox.innerHTML = storeLogs.map(l => {
+                        const bStyle = badgeStyles[l.level] || badgeStyles.info;
+                        const feedLinks = (l.feedFiles || []).map(f => f.id
+                            ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view" target="_blank" class="px-2 py-0.5 rounded bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/30 font-mono text-[10px] inline-flex items-center gap-1"><i class="fa-brands fa-google-drive"></i> ${escapeHTML(f.name || f.id)}</a>`
+                            : `<span class="px-2 py-0.5 rounded bg-slate-900 text-slate-300 font-mono text-[10px]">${escapeHTML(f.name || '')}</span>`
+                        ).join(' ');
+                        const storyLinks = (l.storyFiles || []).map(f => f.id
+                            ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view" target="_blank" class="px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 font-mono text-[10px] inline-flex items-center gap-1"><i class="fa-brands fa-google-drive"></i> ${escapeHTML(f.name || f.id)}</a>`
+                            : `<span class="px-2 py-0.5 rounded bg-slate-900 text-slate-300 font-mono text-[10px]">${escapeHTML(f.name || '')}</span>`
+                        ).join(' ');
+
+                        return `
+                            <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2.5 shadow-lg">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${bStyle}">
+                                            ${badgeLabels[l.level] || 'LOG'}
+                                        </span>
+                                        <span class="text-xs font-extrabold text-white">${escapeHTML(l.action)}</span>
+                                        <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono text-[11px] font-bold">
+                                            SKU: ${escapeHTML(l.sku)}
+                                        </span>
+                                        <span class="text-xs text-slate-300 font-semibold">${escapeHTML(l.productName)}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-[11px] font-mono text-slate-400">${escapeHTML(l.dateFormatted)}</span>
+                                        <button type="button" onclick="toggleApLogRawJson('${escapeHTML(l.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 text-[10px] font-mono font-bold">
+                                            { } Ver JSON
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="text-xs text-slate-200 leading-relaxed">${escapeHTML(l.summary)}</div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 text-[11px]">
+                                    <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800/80 space-y-1">
+                                        <div class="font-bold text-pink-300 flex items-center justify-between">
+                                            <span>📸 Publicación (Feed / Carrusel / Reel)</span>
+                                            <span class="font-mono text-[10px] text-slate-400">Horario: ${escapeHTML(l.feedSchedule)}</span>
+                                        </div>
+                                        <div class="font-mono text-xs ${l.igPostId && l.igPostId !== 'no_feed_post' ? 'text-emerald-400 font-bold' : 'text-slate-400'}">
+                                            IG Post ID: ${escapeHTML(l.igPostId || 'Pendiente / Programado en Drive')}${l.fbPostId ? `<br><span class="text-blue-400">FB Post ID: ${escapeHTML(l.fbPostId)}</span>` : ''}
+                                        </div>
+                                        <div class="flex flex-wrap gap-1 pt-0.5">${feedLinks || '<span class="text-slate-500 text-[10px]">Sin archivos de Feed</span>'}</div>
+                                    </div>
+
+                                    <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800/80 space-y-1">
+                                        <div class="font-bold text-cyan-300 flex items-center justify-between">
+                                            <span>📱 Story (Formato Vertical 9:16)</span>
+                                            <span class="font-mono text-[10px] text-slate-400">Horario: ${escapeHTML(l.storySchedule)}</span>
+                                        </div>
+                                        <div class="font-mono text-xs ${l.igStoryIds ? 'text-emerald-400 font-bold' : 'text-amber-300'}">
+                                            IG Story ID: ${escapeHTML(l.igStoryIds || 'No publicada en este turno / Programada en Drive')}${l.fbStoryIds ? `<br><span class="text-blue-400">FB Story ID: ${escapeHTML(l.fbStoryIds)}</span>` : ''}
+                                        </div>
+                                        <div class="flex flex-wrap gap-1 pt-0.5">${storyLinks || '<span class="text-slate-500 text-[10px]">Sin archivos de Story</span>'}</div>
+                                    </div>
+                                </div>
+
+                                <pre id="ap-log-raw-${escapeHTML(l.id)}" class="hidden mt-2 p-3 rounded-xl bg-slate-900 border border-slate-800 text-[10px] font-mono text-emerald-300 overflow-x-auto max-h-60">${escapeHTML(JSON.stringify(l.rawDetails || {}, null, 2))}</pre>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
+        function mergeCloudAutopublisherQueue(cloudList) {
+            if (!Array.isArray(cloudList)) return;
+            const map = new Map();
+            (autopublisherQueue || []).forEach(item => {
+                if (!item || !item.id) return;
+                if (isApItemDeleted({ queueId: item.id, store: item.store, isoDate: item.date, sku: item.sku, fileName: item.officialFileName })) return;
+                map.set(item.id, item);
+            });
+            cloudList.forEach(item => {
+                if (!item || !item.id) return;
+                if (isApItemDeleted({ queueId: item.id, store: item.store, isoDate: item.date, sku: item.sku, fileName: item.officialFileName })) return;
+                map.set(item.id, item);
+            });
+            autopublisherQueue = Array.from(map.values()).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            localStorage.setItem('croc_autopublisher_queue', JSON.stringify(autopublisherQueue));
+        }
+
+        let apInitialized = false;
+        async function initAutopublisherView() {
+            const dateInput = document.getElementById('ap-input-date');
+            if (dateInput && !dateInput.value) {
+                const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
+                dateInput.value = `${yyyy}-${mm}-${dd}`;
+            }
+
+            const whInput = document.getElementById('ap-input-webhook-url');
+            if (whInput) whInput.value = apWebhookUrl;
+
+            if (currentUser && currentUser.store_key && AP_STORES_META[currentUser.store_key]) {
+                currentApStore = currentUser.store_key;
+            }
+
+            applyApStoreUI();
+            initApGuideBannerState();
+            updateApCreatorStepsUI();
+
+            if (!apInitialized) {
+                apInitialized = true;
+                await refreshAutopublisherData(false);
+            } else {
+                renderAutopublisherDashboard();
+            }
+        }
+
+        function initApGuideBannerState() {
+            const banner = document.getElementById('ap-guide-banner');
+            if (!banner) return;
+            const dismissed = localStorage.getItem('croc_ap_guide_dismissed_v1') === 'true';
+            if (dismissed) banner.classList.add('hidden');
+            else banner.classList.remove('hidden');
+        }
+
+        function toggleApGuideBanner(forceShow) {
+            const banner = document.getElementById('ap-guide-banner');
+            if (!banner) return;
+            const shouldShow = typeof forceShow === 'boolean' ? forceShow : banner.classList.contains('hidden');
+            if (shouldShow) {
+                banner.classList.remove('hidden');
+                localStorage.setItem('croc_ap_guide_dismissed_v1', 'false');
+            } else {
+                banner.classList.add('hidden');
+                localStorage.setItem('croc_ap_guide_dismissed_v1', 'true');
+            }
+        }
+
+        function updateApCreatorStepsUI() {
+            const sku = (document.getElementById('ap-input-sku')?.value || '').trim();
+            const prodName = (document.getElementById('ap-input-product-name')?.value || '').trim();
+            const dateVal = (document.getElementById('ap-input-date')?.value || '').trim();
+            const captionVal = (document.getElementById('ap-input-caption')?.value || '').trim();
+            const hasMedia = (apSelectedFiles && apSelectedFiles.length > 0) || (apSelectedStoryFiles && apSelectedStoryFiles.length > 0);
+
+            const states = [
+                { id: 'ap-step-pill-1', done: Boolean(sku || prodName), num: '1' },
+                { id: 'ap-step-pill-2', done: Boolean(dateVal), num: '2' },
+                { id: 'ap-step-pill-3', done: hasMedia, num: '3' },
+                { id: 'ap-step-pill-4', done: captionVal.length >= 10, num: '4' }
+            ];
+
+            states.forEach(s => {
+                const el = document.getElementById(s.id);
+                if (!el) return;
+                const badge = el.querySelector('span:first-child');
+                if (s.done) {
+                    el.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-300 transition';
+                    if (badge) {
+                        badge.className = 'w-4 h-4 rounded-full bg-emerald-500 text-slate-950 text-[9px] font-black flex items-center justify-center shrink-0';
+                        badge.innerHTML = '<i class="fa-solid fa-check"></i>';
+                    }
+                } else {
+                    el.className = 'px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center gap-1.5 text-[11px] font-bold text-slate-400 transition';
+                    if (badge) {
+                        badge.className = 'w-4 h-4 rounded-full bg-slate-800 text-slate-300 text-[9px] flex items-center justify-center shrink-0';
+                        badge.innerText = s.num;
+                    }
+                }
+            });
+        }
+
+        function toggleApConfigPanel() {
+            const panel = document.getElementById('ap-config-panel');
+            if (panel) panel.classList.toggle('hidden');
+        }
+
+        function saveApWebhookConfig() {
+            const whInput = document.getElementById('ap-input-webhook-url');
+            if (!whInput) return;
+            const val = whInput.value.trim();
+            if (!val) {
+                alert('Ingresá una URL de Webhook válida de n8n.');
+                return;
+            }
+            apWebhookUrl = val;
+            localStorage.setItem('croc_ap_webhook_url', apWebhookUrl);
+            alert('✅ URL de Webhook guardada correctamente:\n' + apWebhookUrl);
+        }
+
+        async function copyApN8nWorkflowJson() {
+            try {
+                const res = await fetch('./Autopublicador_Webhook_Portal_PROD.json?v=' + Date.now());
+                if (!res.ok) throw new Error('No se pudo leer Autopublicador_Webhook_Portal_PROD.json');
+                const txt = await res.text();
+                await navigator.clipboard.writeText(txt);
+                alert('✅ ¡Flujo completo de NNN copiado al portapapeles!\n\nPasos en tu n8n (https://n8n.totodrilo.cloud/workflow/GFoaBXFcdpwAIxXS):\n1. Seleccioná los nodos viejos de NNN y borralos (o creá un flujo nuevo)\n2. Presioná Ctrl + V en el lienzo de n8n\n3. Hacé clic en Save / Publish arriba a la derecha.');
+            } catch (e) {
+                alert('Error al copiar flujo: ' + e.message);
+            }
+        }
+
+        function switchAutopublisherStore(storeKey) {
+            if (!AP_STORES_META[storeKey]) return;
+            currentApStore = storeKey;
+            apCaptionVariantIdx = 0;
+            applyApStoreUI();
+            populateApProductSelector();
+            updateApGeneratedFilename();
+            generateApSmartCaption();
+            renderAutopublisherDashboard();
+        }
+
+        function applyApStoreUI() {
+            const meta = AP_STORES_META[currentApStore];
+            if (!meta) return;
+
+            const btnNNN = document.getElementById('btn-ap-store-nnn');
+            const btnNacha = document.getElementById('btn-ap-store-nacha');
+            const btnCroc = document.getElementById('btn-ap-store-crocscale');
+            const activeClass = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-pink-600 to-fuchsia-600 text-white transition flex items-center gap-1.5 shadow";
+            const inactiveClass = "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5";
+
+            if (btnNNN) btnNNN.className = currentApStore === 'nnn' ? activeClass : inactiveClass;
+            if (btnNacha) btnNacha.className = currentApStore === 'nacha' ? activeClass : inactiveClass;
+            if (btnCroc) btnCroc.className = currentApStore === 'crocscale' ? activeClass : inactiveClass;
+
+            const elTitle = document.getElementById('ap-title-store');
+            const elSub = document.getElementById('ap-subtitle-schedule');
+            const elRule = document.getElementById('ap-badge-rule');
+            const elNextSlot = document.getElementById('ap-kpi-next-slot');
+            const elBadgeCfg = document.getElementById('ap-config-store-badge');
+
+            if (elTitle) elTitle.innerText = meta.title;
+            if (elSub) elSub.innerText = meta.subtitle;
+            if (elRule) elRule.innerText = meta.ruleBadge;
+            if (elNextSlot) elNextSlot.innerText = meta.nextSlotLabel;
+            if (elBadgeCfg) elBadgeCfg.innerText = meta.shortBadge;
+
+            // Links rápidos a Drive y Sheets
+            const linkFeed = document.getElementById('ap-link-drive-feed');
+            const linkStory = document.getElementById('ap-link-drive-story');
+            const linkHist = document.getElementById('ap-link-sheet-history');
+            const linkCat = document.getElementById('ap-link-sheet-catalog');
+
+            if (linkFeed) linkFeed.href = `https://drive.google.com/drive/folders/${meta.feedFolderId}`;
+            if (linkStory) linkStory.href = `https://drive.google.com/drive/folders/${meta.storyFolderId}`;
+            if (linkHist) linkHist.href = `https://docs.google.com/spreadsheets/d/${meta.historySpreadsheetId}/edit#gid=${meta.historyGid}`;
+            if (linkCat) linkCat.href = meta.catalogUrlEdit;
+
+            // Mockup de Instagram
+            const igAvatar = document.getElementById('ap-ig-avatar');
+            const igUser = document.getElementById('ap-ig-username');
+            const igLoc = document.getElementById('ap-ig-location');
+            const igCapUser = document.getElementById('ap-ig-caption-user');
+            const igStoryUser = document.getElementById('ap-ig-story-user');
+            const igTime = document.getElementById('ap-ig-mock-time');
+
+            if (igAvatar) igAvatar.innerText = meta.avatar;
+            if (igUser) igUser.innerText = meta.igHandle;
+            if (igLoc) igLoc.innerText = meta.location;
+            if (igCapUser) igCapUser.innerText = meta.igHandle;
+            if (igStoryUser) igStoryUser.innerText = meta.igHandle;
+            if (igTime) igTime.innerText = currentApStore === 'nnn' ? '18:00' : '12:00';
+        }
+
+        function extractSkuFromPublishedFilename(filename, storeKey) {
+            if (!filename) return '';
+            const raw = String(filename).trim();
+            if (storeKey === 'nacha') {
+                const m = raw.match(/Num0*(\d+)/i);
+                return m ? `Num${m[1]}` : '';
+            }
+            // NNN: limpiar extensión, fecha, prefijos y sufijos (_09hs, _12hs, _15hs, _18hs, _20hs, _21hs, (1), etc.)
+            let clean = raw.replace(/\.[^/.]+$/, '');
+            clean = clean.replace(/^(?:\d{1,2}[\/._-]\d{1,2})[\s._-]*/i, '');
+            clean = clean.replace(/^(?:FEED|STORY|09HS|12HS|15HS|18HS|20HS|21HS)[\s._-]*/gi, '');
+            clean = clean.replace(/^(?:Art\.?|Articulo|Modelo|Num)[\s._-]*/i, '');
+            clean = clean.replace(/[\s._-]*(?:FEED|STORY|09HS|12HS|15HS|18HS|20HS|21HS)+$/gi, '');
+            clean = clean.replace(/\s*(?:\(\d+\)|_\d+)$/, '');
+            return clean.trim().toUpperCase();
+        }
+
+        async function refreshAutopublisherData(showSpinner = true) {
+            const icon = document.getElementById('ap-refresh-icon');
+            if (showSpinner && icon) icon.classList.add('fa-spin');
+
+            try {
+                // 1. Construir Catálogo NNN unificado (Bazar NNN + BrossPrecios)
+                const nnnItems = [];
+                const seenNnnSkus = new Set();
+
+                (liveNNNBazarCatalog || []).forEach(b => {
+                    const skuClean = String(b.sku || '').trim();
+                    if (!skuClean) return;
+                    const priceVal = (b.precioOferta > 0 && b.precioOferta < b.precioPublico) ? b.precioOferta : b.precioPublico;
+                    seenNnnSkus.add(skuClean.toUpperCase());
+                    nnnItems.push({
+                        sku: skuClean,
+                        name: b.nombre || skuClean,
+                        category: `Bazar • ${b.categoria || 'General'}`,
+                        price: priceVal > 0 ? `$${priceVal.toLocaleString('es-AR')}` : '$31.999',
+                        variants: 'Único / Surtido',
+                        features: `Artículo de ${b.categoria || 'Bazar'} alta resistencia y calidad garantizada.`,
+                        driveUrls: []
+                    });
+                });
+
+                // Fetch BrossPrecios (gid=1258458893) para sumar Mochilas, Paraguas, Medias y Bóxers Bross (Individuales + Líneas Completas)
+                try {
+                    const brossSheetUrl = `https://docs.google.com/spreadsheets/d/${NNN_BAZAR_SPREADSHEET_ID}/gviz/tq?tqx=out:json&gid=1258458893`;
+                    const rBross = await fetch(brossSheetUrl);
+                    const tBross = await rBross.text();
+                    const jBross = JSON.parse(tBross.substring(tBross.indexOf('{'), tBross.lastIndexOf('}') + 1));
+                    const rowsBross = jBross.table.rows || [];
+
+                    const individualBoxers = [];
+                    const boxerLinesMap = new Map();
+                    const otherBrossItems = [];
+
+                    rowsBross.forEach(r => {
+                        const c = r.c ? r.c.map(x => (x && x.v !== null && x.v !== undefined) ? String(x.v).trim() : '') : [];
+                        const col0 = c[0] || ''; // Producto o Código numérico de bóxer (ej: 139103)
+                        const col1 = c[1] || ''; // Medida o Nombre de bóxer (ej: BOXER BROSS MILITARY VINTAGE GREEN)
+                        const col2 = c[2] || ''; // Artículo (ej: Art. 403699, 320000, Estampados)
+                        const col3 = c[3] || ''; // Caracteristica
+                        const col4 = c[4] || ''; // PRECIO
+
+                        // Caso A: Fila de Bóxer individual con código numérico en col0 (ej: 139131 | BOXER BROSS TOKIO ROJO NEGRO)
+                        if (/^\d{5,6}$/.test(col0) && col1) {
+                            const skuCode = col0;
+                            if (!seenNnnSkus.has(skuCode.toUpperCase())) {
+                                seenNnnSkus.add(skuCode.toUpperCase());
+                                individualBoxers.push({
+                                    sku: skuCode,
+                                    name: col1,
+                                    category: 'Bross London • Bóxers (Por Color Individual)',
+                                    price: '$9.500',
+                                    variants: 'Talles S al XXL ($9.500) • Especiales 3XL y 4XL ($11.500)',
+                                    features: 'Algodón 92% - Lycra 8%. Elástico personalizado Bross London de 40mm. Calce anatómico que no se deforma ni destiñe.',
+                                    driveUrls: []
+                                });
+
+                                // Extraer la Línea / Modelo Padre (ej: TOKIO, MILITARY, CAMUFLADO) para poder elegir "Todos juntos"
+                                const cleanedLine = col1
+                                    .replace(/^(?:BOXER|BÓXER|BROSS|LONDON|ART\.?|MODELO|ESTAMPADO|ESTAMPADOS|PACK)[\s._-]*/gi, '')
+                                    .replace(/^(?:BOXER|BÓXER|BROSS|LONDON|ART\.?|MODELO|ESTAMPADO|ESTAMPADOS|PACK)[\s._-]*/gi, '')
+                                    .trim();
+                                const parts = cleanedLine.split(/[\s\/_-]+/);
+                                const lineKey = (parts[0] || '').toUpperCase().replace(/[^A-Z0-9ÑÁÉÍÓÚ]/g, '');
+                                const colorRest = cleanedLine.slice((parts[0] || '').length).replace(/^[\s\/_-]+/, '').trim();
+
+                                if (lineKey && lineKey.length >= 3) {
+                                    if (!boxerLinesMap.has(lineKey)) {
+                                        boxerLinesMap.set(lineKey, {
+                                            lineKey,
+                                            colors: [],
+                                            codes: []
+                                        });
+                                    }
+                                    const entry = boxerLinesMap.get(lineKey);
+                                    if (colorRest && !entry.colors.includes(colorRest)) entry.colors.push(colorRest);
+                                    entry.codes.push(skuCode);
+                                }
+                            }
+                        }
+                        // Caso B: Accesorios, Medias, Paraguas, Mochilas o Categorías Bross en col2
+                        else if (col2 && col2.toLowerCase() !== 'artículo' && col2.toLowerCase() !== 'articulo') {
+                            const rawSku = col2.replace(/^Art\.?\s*/i, '').trim();
+                            if (rawSku && !seenNnnSkus.has(rawSku.toUpperCase())) {
+                                seenNnnSkus.add(rawSku.toUpperCase());
+                                const numP = parseFloat(col4.replace(/[^0-9]/g, ''));
+                                const priceFormatted = !isNaN(numP) && numP > 0 ? `$${numP.toLocaleString('es-AR')}` : '$9.500';
+                                let cleanName = col2;
+                                if (/^(estampados|lisos|rayados)$/i.test(rawSku)) {
+                                    cleanName = `Bóxers Bross London ${rawSku}`;
+                                } else if (col3 && !/^material/i.test(col3.trim())) {
+                                    const shortTitle = col3.split(':')[0].split('.')[0].slice(0, 50).trim();
+                                    if (shortTitle.length > 3) cleanName = `${col2} - ${shortTitle}`;
+                                }
+                                otherBrossItems.push({
+                                    sku: rawSku,
+                                    name: cleanName,
+                                    category: 'Bross London • Indumentaria & Accesorios',
+                                    price: priceFormatted,
+                                    variants: col1 || 'Talles S al XXL',
+                                    features: col3 || 'Calidad original Bross London.',
+                                    driveUrls: []
+                                });
+                            }
+                        }
+                    });
+
+                    // Agregar Packs Generales (Pack x12 Docena y Pack x6 Surtido) arriba de todo
+                    nnnItems.push({
+                        sku: 'PACK-X12',
+                        name: 'Pack x12 Bóxers Bross London (Docena Surtida)',
+                        optionLabel: '🔥 PACK-X12 — Pack x12 Bóxers Bross London (Docena $106.249 Web 15% OFF / $102.599 WA)',
+                        category: 'Bross London • Bóxers (Líneas Completas / Todos Juntos)',
+                        price: '$106.249',
+                        variants: 'Web 15% OFF Transf.: $106.249 (lista $124.999) • Directo WA/DM (10% OFF docena): $102.599 S-XXL / $122.399 3XL-4XL',
+                        features: 'Algodón 92% - Lycra 8%. Elástico personalizado Bross London de 40mm. Calce anatómico, no se deforma ni pierde color.',
+                        defaultPromoMode: 'pack12',
+                        driveUrls: []
+                    });
+                    nnnItems.push({
+                        sku: 'PACK-X6',
+                        name: 'Pack x6 Bóxers Bross London (Surtido)',
+                        optionLabel: '🔥 PACK-X6 — Pack x6 Bóxers Bross London (Promo $56.999 / Envío Gratis)',
+                        category: 'Bross London • Bóxers (Líneas Completas / Todos Juntos)',
+                        price: '$56.999',
+                        variants: 'Talles S al XXL ($56.999 / $9.500 c/u) • 3XL y 4XL ($67.999) • Colores y estampados surtidos',
+                        features: 'Algodón 92% - Lycra 8%. Elástico personalizado Bross London de 40mm. Calce anatómico, no se deforma ni pierde color.',
+                        defaultPromoMode: 'pack6',
+                        driveUrls: []
+                    });
+
+                    // Agregar primero las Líneas / Colecciones Completas de Bóxers (ej: TOKIO — Bóxer Bross Tokio Todos los colores)
+                    boxerLinesMap.forEach((lineInfo, lineKey) => {
+                        if (!seenNnnSkus.has(lineKey)) {
+                            seenNnnSkus.add(lineKey);
+                            const prettyLine = lineKey.charAt(0) + lineKey.slice(1).toLowerCase();
+                            const colorsLabel = lineInfo.colors.length > 0 ? lineInfo.colors.join(', ') : 'Todos los colores';
+                            nnnItems.push({
+                                sku: lineKey,
+                                name: `Bóxer Bross ${prettyLine}`,
+                                optionLabel: `🔥 ${lineKey} — Bóxer Bross ${prettyLine} (Línea Completa / ${lineInfo.codes.length} colores) ($9.500)`,
+                                category: 'Bross London • Bóxers (Líneas Completas / Todos Juntos)',
+                                price: '$9.500',
+                                variants: `Colores: ${colorsLabel} • Talles S al XXL ($9.500) y 3XL-4XL ($11.500)`,
+                                features: 'Material: Algodón 92% - Lycra 8%. Elástico personalizado Bross London de 40mm.',
+                                driveUrls: []
+                            });
+                        }
+                    });
+
+                    individualBoxers.forEach(b => nnnItems.push(b));
+                    otherBrossItems.forEach(o => nnnItems.push(o));
+                } catch (eBross) {
+                    console.warn('Aviso al cargar BrossPrecios para Autopublicador:', eBross);
+                }
+
+                apCatalogByStore.nnn = nnnItems;
+
+                // 2. Construir Catálogo NachaHome (JeanCartier_stock gid=1407261418 agrupado por Num de foto)
+                try {
+                    const nachaCatUrl = `https://docs.google.com/spreadsheets/d/${NNN_BAZAR_SPREADSHEET_ID}/gviz/tq?tqx=out:json&gid=1407261418`;
+                    const rNacha = await fetch(nachaCatUrl);
+                    const tNacha = await rNacha.text();
+                    const jNacha = JSON.parse(tNacha.substring(tNacha.indexOf('{'), tNacha.lastIndexOf('}') + 1));
+                    const rowsNacha = jNacha.table.rows || [];
+
+                    const groupedNacha = new Map();
+                    rowsNacha.forEach(r => {
+                        const c = r.c ? r.c.map(x => (x && x.v !== null && x.v !== undefined) ? String(x.v).trim() : '') : [];
+                        const numRaw = c[0] || '';
+                        const numInt = parseInt(numRaw, 10);
+                        if (isNaN(numInt) || numInt <= 0) return;
+
+                        const rubro = c[1] || 'Blanquería';
+                        const medida = c[2] || '';
+                        const articulo = c[3] || '';
+                        const diseno = (c[4] || '').replace(/"/g, '').trim();
+                        const color = c[5] || '';
+                        const incluye = c[6] || c[10] || '';
+                        const precioRaw = c[7] || '';
+                        const caracteristicas = c[9] || '';
+                        const urls = [c[11], c[12], c[13], c[14]].filter(u => u && u.startsWith('http'));
+
+                        // Formatear precio limpio
+                        let cleanPrice = precioRaw.split(',')[0].replace(/[^0-9]/g, '');
+                        const priceNum = parseInt(cleanPrice, 10);
+                        const formattedPrice = !isNaN(priceNum) && priceNum > 0 ? `$${priceNum.toLocaleString('es-AR')}` : precioRaw;
+
+                        const key = `Num${numInt}`;
+                        if (!groupedNacha.has(key)) {
+                            const paddedNum = `Num${String(numInt).padStart(3, '0')}`;
+                            const displayName = [rubro, diseno, color].filter(Boolean).join(' • ');
+                            groupedNacha.set(key, {
+                                numInt,
+                                sku: paddedNum,
+                                matchKey: key.toUpperCase(),
+                                name: displayName || `Producto ${paddedNum}`,
+                                category: rubro || 'Blanquería Hogar',
+                                measuresList: [],
+                                pricesList: [],
+                                features: [caracteristicas, incluye ? `Incluye: ${incluye}` : ''].filter(Boolean).join(' | '),
+                                driveUrls: []
+                            });
+                        }
+
+                        const entry = groupedNacha.get(key);
+                        if (medida && formattedPrice) {
+                            const mp = `${medida}: ${formattedPrice}`;
+                            if (!entry.measuresList.includes(mp)) entry.measuresList.push(mp);
+                        } else if (medida && !entry.measuresList.includes(medida)) {
+                            entry.measuresList.push(medida);
+                        }
+                        if (formattedPrice && !entry.pricesList.includes(formattedPrice)) {
+                            entry.pricesList.push(formattedPrice);
+                        }
+                        urls.forEach(u => {
+                            if (!entry.driveUrls.includes(u)) entry.driveUrls.push(u);
+                        });
+                    });
+
+                    apCatalogByStore.nacha = Array.from(groupedNacha.values())
+                        .sort((a, b) => a.numInt - b.numInt)
+                        .map(item => ({
+                            sku: item.sku,
+                            matchKey: item.matchKey,
+                            name: item.name,
+                            category: item.category,
+                            price: item.pricesList.join(' / ') || 'Consultar',
+                            variants: item.measuresList.join(' | ') || 'Medidas estándar',
+                            features: item.features,
+                            driveUrls: item.driveUrls
+                        }));
+                } catch (eNacha) {
+                    console.warn('Aviso al cargar JeanCartier_stock para NachaHome:', eNacha);
+                }
+
+                // 3. Leer Historial de Publicadas en Vivo (Sheets) + Archivos Programados en Carpetas de Google Drive
+                await Promise.all([
+                    fetchApStoreHistory('nnn'),
+                    fetchApStoreHistory('nacha'),
+                    fetchApStoreHistory('crocscale'),
+                    fetchApStoreDriveFolders('nnn'),
+                    fetchApStoreDriveFolders('nacha'),
+                    fetchApStoreDriveFolders('crocscale')
+                ]);
+
+                populateApProductSelector();
+                updateApGeneratedFilename();
+                renderAutopublisherDashboard();
+            } finally {
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        }
+
+        async function fetchApDriveFolderList(folderId) {
+            if (!folderId) return null;
+            // Intento 1: Backend Node local / propio (/api/drive-folder/:folderId)
+            try {
+                const rLocal = await fetch(`/api/drive-folder/${encodeURIComponent(folderId)}`);
+                if (rLocal.ok) {
+                    const data = await rLocal.json();
+                    if (data && Array.isArray(data.files) && data.files.length > 0) {
+                        return data.files;
+                    }
+                }
+            } catch (_) {}
+
+            // Intento 2: Lector directo de embeddedfolderview vía r.jina.ai (compatible con GitHub Pages / CORS)
+            try {
+                const jinaUrl = `https://r.jina.ai/https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}`;
+                const rJina = await fetch(jinaUrl);
+                if (rJina.ok) {
+                    const txt = await rJina.text();
+                    const files = [];
+                    const seen = new Set();
+                    // Formato Markdown de r.jina.ai: ... nombre_archivo.ext](https://drive.google.com/file/d/FILE_ID/view
+                    const rx = /\s([^\n\[\]]+?\.(?:jpg|jpeg|png|webp|mp4|mov))\]\(https:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)\/view/gi;
+                    let m;
+                    while ((m = rx.exec(txt)) !== null) {
+                        const name = m[1].trim();
+                        const id = m[2].trim();
+                        if (id && !seen.has(id)) {
+                            seen.add(id);
+                            files.push({ id, name });
+                        }
+                    }
+                    if (files.length > 0) return files;
+                }
+            } catch (_) {}
+
+            return null;
+        }
+
+        async function fetchApStoreDriveFolders(storeKey) {
+            const meta = AP_STORES_META[storeKey];
+            if (!meta) return;
+            try {
+                const [feedLive, storyLive] = await Promise.all([
+                    fetchApDriveFolderList(meta.feedFolderId),
+                    fetchApDriveFolderList(meta.storyFolderId)
+                ]);
+                if (Array.isArray(feedLive) && feedLive.length > 0) {
+                    apDriveFilesByStore[storeKey].feed = feedLive;
+                }
+                if (Array.isArray(storyLive) && storyLive.length > 0) {
+                    apDriveFilesByStore[storeKey].story = storyLive;
+                }
+            } catch (e) {
+                console.warn(`Aviso al sincronizar carpetas Drive de ${storeKey}:`, e);
+            }
+        }
+
+        function findApCatalogItemBySku(sku, storeKey) {
+            if (!sku || sku === 'S/D') return null;
+            const catalog = apCatalogByStore[storeKey] || [];
+            if (storeKey === 'nacha') {
+                const m = String(sku).match(/(\d+)/);
+                if (!m) return null;
+                const targetNum = parseInt(m[1], 10);
+                return catalog.find(x => {
+                    const xm = String(x.sku || '').match(/(\d+)/);
+                    return xm && parseInt(xm[1], 10) === targetNum;
+                }) || null;
+            }
+            const rawStr = String(sku).toUpperCase().trim();
+            const cleanTarget = rawStr.replace(/[^A-Z0-9]/g, '');
+            const baseToken = rawStr.split(/[_\s]/)[0].replace(/[^A-Z0-9]/g, '');
+            if (!cleanTarget) return null;
+
+            // 1. Coincidencia exacta
+            let exact = catalog.find(x => {
+                const cleanCat = String(x.sku || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                return cleanCat && (cleanCat === cleanTarget || (baseToken.length >= 4 && cleanCat === baseToken));
+            });
+            if (exact) return exact;
+
+            // 2. Coincidencia parcial (ej: 1194 -> V1194 / L2610_BAMBU -> L2610)
+            return catalog.find(x => {
+                const cleanCat = String(x.sku || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                if (!cleanCat) return false;
+                if (cleanCat.length >= 4 && cleanTarget.length >= 4 && (cleanCat.includes(cleanTarget) || cleanTarget.includes(cleanCat))) return true;
+                if (baseToken.length >= 4 && cleanCat.length >= 4 && (cleanCat.includes(baseToken) || baseToken.includes(cleanCat))) return true;
+                return false;
+            }) || null;
+        }
+
+        function parseApPublishedDateAndTime(rawDateStr, fileName, storeKey) {
+            const raw = String(rawDateStr || '').trim();
+            const fn = String(fileName || '').trim();
+            let isoDate = '';
+            let timeStr = storeKey === 'nnn' ? '18:00' : '12:00';
+
+            // 1. Formato español DD/MM/YYYY, HH:MM:SS (ej: "25/7/2026, 01:00:25")
+            const esMatch = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2}):(\d{2}))?/);
+            if (esMatch) {
+                const dd = esMatch[1].padStart(2, '0');
+                const mm = esMatch[2].padStart(2, '0');
+                const yyyy = esMatch[3];
+                isoDate = `${yyyy}-${mm}-${dd}`;
+                if (esMatch[4] && esMatch[5]) {
+                    timeStr = `${esMatch[4].padStart(2, '0')}:${esMatch[5]}`;
+                }
+            }
+            // 2. Formato ISO (ej: "2026-07-26T12:30:00.000Z")
+            else if (raw && !isNaN(Date.parse(raw)) && raw.includes('-')) {
+                const d = new Date(raw);
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(d.getDate()).padStart(2, '0');
+                isoDate = `${yyyy}-${mm}-${dd}`;
+                const hh = String(d.getHours()).padStart(2, '0');
+                const min = String(d.getMinutes()).padStart(2, '0');
+                timeStr = `${hh}:${min}`;
+            }
+
+            // 3. Fecha en el nombre del archivo (ej: "24_07.art.266500-99.jpg", "01.11CRG-004.jpg", "Num087_25.07.png", "30.10_L25931.jpg")
+            if (storeKey === 'nacha') {
+                const fnMatch = fn.match(/(?:_|^)(\d{1,2})\.(\d{1,2})(?=_|\.|$)/);
+                if (fnMatch) {
+                    const dd = fnMatch[1].padStart(2, '0');
+                    const mm = fnMatch[2].padStart(2, '0');
+                    isoDate = `2026-${mm}-${dd}`;
+                }
+            } else {
+                const fnMatch = fn.match(/^(\d{1,2})[._-](\d{1,2})(?:[.\s_-]+|(?=[A-Za-z0-9]))/);
+                if (fnMatch) {
+                    const dd = fnMatch[1].padStart(2, '0');
+                    const mm = fnMatch[2].padStart(2, '0');
+                    isoDate = `2026-${mm}-${dd}`;
+                }
+                if (/09HS/i.test(fn)) timeStr = '09:30';
+                else if (/12HS/i.test(fn)) timeStr = '12:00';
+                else if (/15HS/i.test(fn)) timeStr = '15:00';
+                else if (/18HS/i.test(fn)) timeStr = '18:00';
+                else if (/20HS/i.test(fn)) timeStr = '20:30';
+                else if (/21HS/i.test(fn)) timeStr = '21:00';
+            }
+
+            return { isoDate, timeStr };
+        }
+
+        async function fetchApStoreHistory(storeKey) {
+            const meta = AP_STORES_META[storeKey];
+            if (!meta) return;
+            try {
+                const url = `https://docs.google.com/spreadsheets/d/${meta.historySpreadsheetId}/gviz/tq?tqx=out:json&gid=${meta.historyGid}`;
+                const res = await fetch(url);
+                const txt = await res.text();
+                const json = JSON.parse(txt.substring(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+                const rows = json.table.rows || [];
+
+                const historyItems = [];
+                const skuSet = new Set();
+
+                rows.forEach((r, idx) => {
+                    const c = r.c ? r.c.map(x => (x && x.v !== null && x.v !== undefined) ? String(x.v).trim() : '') : [];
+                    if (storeKey === 'nnn') {
+                        // Columnas ContenidoNNN: ig_story_ids(0), ig_post_id(1), file_id(2), fileId(3), FileID(4), file_name(5), fileName(6), failed_stories(7), status(8), action(9), slot(10), ig_story_id(11), timestamp(12)
+                        const fileId = c[2] || c[3] || c[4] || '';
+                        const fileName = c[5] || c[6] || c[2] || '';
+                        const igPostId = c[1] || '';
+                        const igStoryIds = c[0] || c[11] || '';
+                        const timestamp = c[12] || '';
+                        const slot = c[10] || (igPostId ? 'FEED 18HS' : 'STORY');
+                        if (!fileName || fileName.toLowerCase() === 'file_name') return;
+
+                        const detectedSku = extractSkuFromPublishedFilename(fileName, 'nnn');
+                        if (detectedSku) {
+                            skuSet.add(detectedSku.replace(/[^A-Z0-9]/g, ''));
+                        }
+
+                        const parsedDT = parseApPublishedDateAndTime(timestamp, fileName, 'nnn');
+                        const matchedCat = findApCatalogItemBySku(detectedSku, 'nnn');
+                        const isVideo = /\.(mp4|mov)$/i.test(fileName);
+
+                        historyItems.push({
+                            idx,
+                            isoDate: parsedDT.isoDate, // si está vacío se completa abajo en orden cronológico
+                            timeStr: slot.includes('09') ? '09:30' : (slot.includes('20') ? '20:30' : parsedDT.timeStr),
+                            dateStr: timestamp ? new Date(timestamp).toLocaleString('es-AR') : (parsedDT.isoDate ? parsedDT.isoDate.split('-').reverse().join('/') : 'Publicado en IG'),
+                            fileId,
+                            fileName,
+                            isVideo,
+                            sku: detectedSku || 'S/D',
+                            productName: matchedCat ? matchedCat.name : (detectedSku ? `Art. ${detectedSku}` : fileName),
+                            price: matchedCat ? matchedCat.price : '',
+                            features: matchedCat ? matchedCat.features : '',
+                            igPostId: igPostId || '-',
+                            igStoryIds: igStoryIds.replace(/[\[\]"]/g, '') || '-',
+                            slotType: igPostId && igStoryIds ? 'both' : (igPostId ? 'feed' : 'story'),
+                            status: `Publicado (${slot})`
+                        });
+                    } else {
+                        // Columnas Contenido (Nacha): fecha(0), file_name(1), file_id(2), ig_post_id(3), ig_story_ids(4), estado(5)
+                        const fecha = c[0] || '';
+                        const fileName = c[1] || '';
+                        const fileId = c[2] || '';
+                        const igPostId = c[3] || '';
+                        const igStoryIds = c[4] || '';
+                        const estado = c[5] || 'Publicado OK';
+                        if (!fileName || fileName.toLowerCase() === 'file_name') return;
+
+                        const detectedSku = extractSkuFromPublishedFilename(fileName, 'nacha');
+                        if (detectedSku) {
+                            skuSet.add(detectedSku.toUpperCase());
+                        }
+
+                        const parsedDT = parseApPublishedDateAndTime(fecha, fileName, 'nacha');
+                        const matchedCat = findApCatalogItemBySku(detectedSku, 'nacha');
+                        const isVideo = /\.(mp4|mov)$/i.test(fileName);
+
+                        historyItems.push({
+                            idx,
+                            isoDate: parsedDT.isoDate,
+                            timeStr: parsedDT.timeStr || '12:00',
+                            dateStr: fecha || (parsedDT.isoDate ? parsedDT.isoDate.split('-').reverse().join('/') : 'Publicado'),
+                            fileId,
+                            fileName,
+                            isVideo,
+                            sku: detectedSku || 'S/D',
+                            productName: matchedCat ? matchedCat.name : (detectedSku || fileName),
+                            price: matchedCat ? matchedCat.price : '',
+                            features: matchedCat ? matchedCat.features : '',
+                            igPostId: igPostId || '-',
+                            igStoryIds: igStoryIds || '-',
+                            slotType: igPostId && igStoryIds ? 'both' : (igPostId ? 'feed' : 'story'),
+                            status: estado
+                        });
+                    }
+                });
+
+                // Si hay filas iniciales en ContenidoNNN que se subieron sin prefijo de fecha en el nombre (ej: Binario.jpg),
+                // les asignamos fechas cronológicas previas a la primera fecha explícita de la hoja para que se vean todas en el Planificador.
+                let anchorDateStr = '2026-07-23';
+                const firstExplicit = historyItems.find(h => h.isoDate);
+                if (firstExplicit && firstExplicit.isoDate) {
+                    anchorDateStr = firstExplicit.isoDate;
+                }
+                const undatedIndices = [];
+                historyItems.forEach((h, i) => {
+                    if (!h.isoDate) undatedIndices.push(i);
+                });
+                if (undatedIndices.length > 0) {
+                    const baseD = new Date(anchorDateStr + 'T12:00:00');
+                    undatedIndices.reverse().forEach((origIdx, step) => {
+                        const dCopy = new Date(baseD);
+                        // 2 publicaciones por día hacia atrás antes del primer día con fecha explícita
+                        dCopy.setDate(dCopy.getDate() - (Math.floor(step / 2) + 1));
+                        const yyyy = dCopy.getFullYear();
+                        const mm = String(dCopy.getMonth() + 1).padStart(2, '0');
+                        const dd = String(dCopy.getDate()).padStart(2, '0');
+                        historyItems[origIdx].isoDate = `${yyyy}-${mm}-${dd}`;
+                        if (historyItems[origIdx].dateStr === 'Publicado en IG') {
+                            historyItems[origIdx].dateStr = `${dd}/${mm}/${yyyy} (Histórico)`;
+                        }
+                    });
+                }
+
+                apHistoryByStore[storeKey] = historyItems.reverse();
+                apPublishedSkuSetByStore[storeKey] = skuSet;
+            } catch (err) {
+                console.warn(`Error al leer historial de ${storeKey}:`, err);
+            }
+        }
+
+        function isApProductAlreadyPublished(item, storeKey) {
+            const set = apPublishedSkuSetByStore[storeKey] || new Set();
+            if (storeKey === 'nacha') {
+                const m = String(item.sku || '').match(/Num0*(\d+)/i);
+                const key = m ? `NUM${m[1]}` : String(item.sku || '').toUpperCase();
+                return set.has(key);
+            }
+            const clean = String(item.sku || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (!clean) return false;
+            if (set.has(clean)) return true;
+            for (const pubSku of set) {
+                if (pubSku.length >= 4 && (pubSku.includes(clean) || clean.includes(pubSku))) return true;
+            }
+            return false;
+        }
+
+        function filterApCatalogByUnposted() {
+            apFilterOnlyUnposted = !apFilterOnlyUnposted;
+            const btn = document.getElementById('btn-ap-filter-unposted');
+            if (btn) {
+                if (apFilterOnlyUnposted) {
+                    btn.className = "text-[11px] px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold transition shadow";
+                    btn.innerText = "🔥 Mostrando solo NO publicados";
+                } else {
+                    btn.className = "text-[11px] px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 text-amber-300 border border-amber-500/30 font-semibold transition";
+                    btn.innerText = "⚡ Ver solo no publicados";
+                }
+            }
+            populateApProductSelector(document.getElementById('ap-product-search')?.value || '');
+        }
+
+        function onApProductSearchInput(query) {
+            populateApProductSelector(query);
+        }
+
+        function populateApProductSelector(searchQuery = '') {
+            const sel = document.getElementById('ap-product-select');
+            if (!sel) return;
+
+            const catalog = apCatalogByStore[currentApStore] || [];
+            const q = String(searchQuery || '').trim().toLowerCase();
+
+            const filtered = catalog.filter(item => {
+                if (apFilterOnlyUnposted && isApProductAlreadyPublished(item, currentApStore)) {
+                    return false;
+                }
+                if (!q) return true;
+                const hay = `${item.sku} ${item.name} ${item.category} ${item.variants || ''} ${item.features}`.toLowerCase();
+                return hay.includes(q);
+            });
+
+            const byCat = {};
+            filtered.forEach((item) => {
+                const cat = item.category || 'General';
+                if (!byCat[cat]) byCat[cat] = [];
+                byCat[cat].push(item);
+            });
+
+            let html = `<option value="">📦 Elegí un producto (${filtered.length} disponibles en catálogo)...</option>`;
+            Object.keys(byCat).forEach(cat => {
+                html += `<optgroup label="🏷️ ${escapeHTML(cat)}">`;
+                byCat[cat].forEach(item => {
+                    const isPub = isApProductAlreadyPublished(item, currentApStore);
+                    const statusIcon = isPub ? '✅' : '⏳';
+                    const labelText = item.optionLabel || `${item.sku} — ${item.name} (${item.price})`;
+                    html += `<option value="${escapeHTML(item.sku)}">${statusIcon} ${escapeHTML(labelText)}</option>`;
+                });
+                html += `</optgroup>`;
+            });
+
+            const prevVal = sel.value;
+            sel.innerHTML = html;
+
+            // Si el usuario buscó texto (ej: "tokio"), autoseleccionar el primer resultado (que es la Línea Completa TOKIO o el modelo buscado)
+            // para que el SKU y Nombre se actualicen de inmediato sin quedar trabados en el producto anterior
+            if (q && filtered.length > 0) {
+                const exactOrFirst = filtered.find(x => x.sku.toLowerCase() === q) || filtered[0];
+                sel.value = exactOrFirst.sku;
+                onApProductSelectChange(exactOrFirst.sku);
+            } else if (prevVal && filtered.some(x => x.sku === prevVal)) {
+                sel.value = prevVal;
+            }
+        }
+
+        function onApProductSelectChange(skuVal) {
+            if (!skuVal) return;
+            const catalog = apCatalogByStore[currentApStore] || [];
+            const item = catalog.find(x => x.sku === skuVal);
+            if (!item) return;
+
+            document.getElementById('ap-input-sku').value = item.sku;
+            document.getElementById('ap-input-product-name').value = item.name;
+            document.getElementById('ap-input-price').value = item.price;
+            document.getElementById('ap-input-variants').value = item.variants || '';
+            document.getElementById('ap-input-features').value = item.features || '';
+
+            // Mostrar links de Drive existentes si el catálogo los trae (ej. NachaHome)
+            const driveBox = document.getElementById('ap-catalog-drive-links-box');
+            const driveList = document.getElementById('ap-catalog-drive-links-list');
+            apSelectedDriveUrls = item.driveUrls || [];
+
+            if (driveBox && driveList) {
+                if (apSelectedDriveUrls.length > 0) {
+                    driveBox.classList.remove('hidden');
+                    driveList.innerHTML = apSelectedDriveUrls.map((u, idx) => {
+                        return `
+                            <a href="${escapeHTML(u)}" target="_blank" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Archivo Drive #${idx + 1}
+                            </a>
+                        `;
+                    }).join('');
+                } else {
+                    driveBox.classList.add('hidden');
+                    driveList.innerHTML = '';
+                }
+            }
+
+            updateApGeneratedFilename();
+            generateApSmartCaption(false);
+            syncApStoryDefaultOverlaysWithProduct();
+        }
+
+        function onApProductFieldsManualEdit() {
+            updateApGeneratedFilename();
+            generateApSmartCaption(false);
+            syncApStoryDefaultOverlaysWithProduct();
+        }
+
+        function pickNextFreeApDate() {
+            const allEvents = getApPlannerEvents(currentApStore);
+            const usedDates = new Set(allEvents.map(ev => ev.isoDate));
+            const d = new Date();
+            for (let i = 0; i < 90; i++) {
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(d.getDate()).padStart(2, '0');
+                const iso = `${yyyy}-${mm}-${dd}`;
+                if (!usedDates.has(iso)) {
+                    const dateInput = document.getElementById('ap-input-date');
+                    if (dateInput) dateInput.value = iso;
+                    updateApGeneratedFilename();
+                    return;
+                }
+                d.setDate(d.getDate() + 1);
+            }
+        }
+
+        function onApTargetModeChange() {
+            const target = document.getElementById('ap-input-target')?.value || 'both';
+            const zone4A = document.getElementById('ap-zone-4a-container');
+            const zone4B = document.getElementById('ap-zone-4b-container');
+            const feedTimeEl = document.getElementById('ap-input-feed-time');
+            const storyTimeEl = document.getElementById('ap-input-story-time');
+
+            if (target === 'feed') {
+                if (zone4A) zone4A.classList.remove('opacity-40', 'pointer-events-none');
+                if (zone4B) zone4B.classList.add('opacity-40');
+                if (feedTimeEl) feedTimeEl.disabled = false;
+                if (storyTimeEl) storyTimeEl.disabled = true;
+                setApPreviewMode('feed');
+            } else if (target === 'story') {
+                if (zone4A) zone4A.classList.add('opacity-40');
+                if (zone4B) zone4B.classList.remove('opacity-40', 'pointer-events-none');
+                if (feedTimeEl) feedTimeEl.disabled = true;
+                if (storyTimeEl) storyTimeEl.disabled = false;
+                setApPreviewMode('story');
+            } else {
+                if (zone4A) zone4A.classList.remove('opacity-40', 'pointer-events-none');
+                if (zone4B) zone4B.classList.remove('opacity-40', 'pointer-events-none');
+                if (feedTimeEl) feedTimeEl.disabled = false;
+                if (storyTimeEl) storyTimeEl.disabled = false;
+            }
+            updateApGeneratedFilename();
+        }
+
+        function getApFeedHourTag() {
+            const feedTime = document.getElementById('ap-input-feed-time')?.value || '18:00';
+            const hh = feedTime.split(':')[0] || '18';
+            // Si es el horario estándar 18:00 hs de NNN no requiere sufijo (máxima retrocompatibilidad),
+            // pero si eligió otro horario (09, 12, 15, 20, 21) le agregamos _XXhs para que el Cron horario lo detecte exacto.
+            if (currentApStore === 'nnn' && hh !== '18') {
+                return `_${hh}hs`;
+            }
+            return '';
+        }
+
+        function getApStoryHourTagsList() {
+            const storyTime = document.getElementById('ap-input-story-time')?.value || '09:30';
+            if (storyTime === 'both_09_20') return ['_09hs', '_20hs'];
+            if (storyTime === 'with_feed') {
+                const feedTime = document.getElementById('ap-input-feed-time')?.value || '18:00';
+                const hh = feedTime.split(':')[0] || '18';
+                return [`_${hh}hs`];
+            }
+            const hh = storyTime.split(':')[0] || '09';
+            return [`_${hh}hs`];
+        }
+
+        function buildApOfficialFileName(ext = 'jpg', fileIdx = 0, totalFiles = 1, role = 'feed', customHourTag = null) {
+            const rawSku = (document.getElementById('ap-input-sku')?.value || '').trim() || (currentApStore === 'nnn' ? 'CRG-035' : 'Num001');
+            const dateVal = document.getElementById('ap-input-date')?.value || new Date().toISOString().slice(0, 10);
+
+            const parts = dateVal.split('-');
+            const dd = (parts[2] || '20').padStart(2, '0');
+            const mm = (parts[1] || '10').padStart(2, '0');
+            const cleanExt = String(ext || 'jpg').replace(/^\./, '').toLowerCase();
+
+            if (currentApStore === 'nacha') {
+                const numMatch = rawSku.match(/(\d+)/);
+                const numPadded = numMatch ? `Num${String(parseInt(numMatch[1], 10)).padStart(3, '0')}` : `Num001`;
+                const suffix = totalFiles > 1 ? `_${fileIdx + 1}` : '';
+                return `${numPadded}_${dd}.${mm}${suffix}.${cleanExt}`;
+            } else {
+                const cleanSku = rawSku.replace(/^Art\.?\s*/i, '').trim();
+                let slotSuffix = '';
+                if (customHourTag !== null) {
+                    slotSuffix = customHourTag;
+                } else if (role === 'story') {
+                    const tags = getApStoryHourTagsList();
+                    slotSuffix = tags[0] || '_09hs';
+                } else {
+                    slotSuffix = getApFeedHourTag();
+                }
+
+                const carSuffix = (totalFiles > 1) ? ` (${fileIdx + 1})` : '';
+                return `${dd}.${mm}_${cleanSku}${slotSuffix}${carSuffix}.${cleanExt}`;
+            }
+        }
+
+        function updateApGeneratedFilename() {
+            const firstFeedExt = apSelectedFiles.length > 0 ? apSelectedFiles[0].ext : 'jpg';
+            const totalFeed = apSelectedFiles.length || 1;
+            const officialFeedName = buildApOfficialFileName(firstFeedExt, 0, totalFeed, 'feed');
+
+            const firstStoryExt = apSelectedStoryFiles.length > 0 ? apSelectedStoryFiles[0].ext : firstFeedExt;
+            const storyTags = getApStoryHourTagsList();
+            const officialStoryName = buildApOfficialFileName(firstStoryExt, 0, apSelectedStoryFiles.length || 1, 'story', storyTags[0]);
+
+            const previewFeedEl = document.getElementById('ap-preview-filename');
+            if (previewFeedEl) {
+                if (apSelectedFiles.length > 1) {
+                    previewFeedEl.innerText = `${officialFeedName} (+${apSelectedFiles.length - 1} en Carrusel)`;
+                } else if (apSelectedFiles.length === 1 && apSelectedFiles[0].isVideo) {
+                    previewFeedEl.innerText = `${officialFeedName} (Reel Video)`;
+                } else {
+                    previewFeedEl.innerText = officialFeedName;
+                }
+            }
+
+            const previewStoryEl = document.getElementById('ap-preview-story-filename');
+            if (previewStoryEl) {
+                if (storyTags.length > 1) {
+                    const secondStoryName = buildApOfficialFileName(firstStoryExt, 0, 1, 'story', storyTags[1]);
+                    previewStoryEl.innerText = `${officialStoryName} + ${secondStoryName}`;
+                } else {
+                    previewStoryEl.innerText = officialStoryName;
+                }
+            }
+
+            const meta = AP_STORES_META[currentApStore];
+            const target = document.getElementById('ap-input-target')?.value || 'both';
+            const feedTime = document.getElementById('ap-input-feed-time')?.value || '18:00';
+            const storyTime = document.getElementById('ap-input-story-time')?.value || '09:30';
+            const folderLabel = document.getElementById('ap-preview-folder-label');
+            if (folderLabel && meta) {
+                let destText = '';
+                if (target === 'both') destText = `${meta.feedFolderName} (${feedTime}hs) + ${meta.storyFolderName} (${storyTime === 'both_09_20' ? '09:30+20:30hs' : (storyTime === 'with_feed' ? feedTime + 'hs' : storyTime + 'hs')})`;
+                else if (target === 'feed') destText = `${meta.feedFolderName} (${feedTime}hs)`;
+                else destText = `${meta.storyFolderName} (${storyTime}hs)`;
+                folderLabel.innerHTML = `Destino Drive: <span class="text-emerald-300 font-semibold">${escapeHTML(destText)}</span>`;
+            }
+
+            const igTime = document.getElementById('ap-ig-preview-time');
+            if (igTime) {
+                igTime.innerText = feedTime;
+            }
+
+            const skuPlaceholder = document.getElementById('ap-ig-placeholder-sku');
+            if (skuPlaceholder) {
+                skuPlaceholder.innerText = `Feed: ${officialFeedName} | Story: ${officialStoryName}`;
+            }
+
+            // Re-renderizar grillas para actualizar nombres si cambió horario o fecha
+            if (apSelectedFiles.length > 0) renderApFilesGrid();
+            if (apSelectedStoryFiles.length > 0) renderApStoryFilesGrid();
+        }
+
+        let apPromoMode = 'pack6';
+        function setApPromoMode(mode) {
+            apPromoMode = mode || 'pack6';
+            ['pack6', 'pack12', 'web15'].forEach(m => {
+                const b = document.getElementById(`ap-promo-${m}`);
+                if (!b) return;
+                b.className = (m === apPromoMode)
+                    ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-pink-600 text-white transition"
+                    : "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition";
+            });
+            if (typeof generateApSmartCaption === 'function') generateApSmartCaption(false);
+        }
+
+        function generateApSmartCaption(nextVariant = false) {
+            if (nextVariant) apCaptionVariantIdx = (apCaptionVariantIdx + 1) % 3;
+
+            const sku = (document.getElementById('ap-input-sku')?.value || '').trim();
+            const name = (document.getElementById('ap-input-product-name')?.value || '').trim();
+            const price = (document.getElementById('ap-input-price')?.value || '').trim();
+            const variants = (document.getElementById('ap-input-variants')?.value || '').trim();
+            const features = (document.getElementById('ap-input-features')?.value || '').trim();
+            const isCarousel = apSelectedFiles.length > 1;
+
+            if (!name && !sku) return;
+
+            let caption = '';
+            if (currentApStore === 'crocscale') {
                 const matchedItem = (apCatalogByStore.crocscale || []).find(c => c.sku === sku || c.name === name);
                 const ctaWord = matchedItem?.cta || 'DEMO';
                 const intros = [

@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v30-select-print-tags-cancel';
+const CACHE_NAME = 'crocscale-v31-restore-autopublisher';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
