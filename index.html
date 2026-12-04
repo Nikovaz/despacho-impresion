@@ -456,10 +456,22 @@
 
         <!-- Orders Table / Grid -->
         <div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-            <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/40">
-                <h2 class="font-semibold text-white text-base flex items-center gap-2" id="current-tab-title">
-                    <i class="fa-solid fa-box text-emerald-400"></i> Pedidos en Lista
-                </h2>
+            <div class="p-4 border-b border-slate-800 flex flex-wrap justify-between items-center gap-3 bg-slate-900/40">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <h2 class="font-semibold text-white text-base flex items-center gap-2" id="current-tab-title">
+                        <i class="fa-solid fa-box text-emerald-400"></i> Pedidos en Lista
+                    </h2>
+                    <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-950/80 px-2.5 py-1.5 rounded-lg border border-slate-800 cursor-pointer hover:border-emerald-500/50 transition select-none">
+                        <input type="checkbox" id="chk-select-all-dispatch" onchange="toggleSelectAllDispatchOrders(this.checked)" class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer">
+                        <span class="font-bold">Sel. todos</span>
+                    </label>
+                    <button type="button" id="btn-print-selected-dispatch" onclick="printSelectedOrders()" disabled class="px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition border bg-slate-800/70 text-slate-500 border-slate-700 cursor-not-allowed">
+                        <i class="fa-solid fa-print"></i> Imprimir Seleccionados (<span id="count-print-selected">0</span>)
+                    </button>
+                    <button type="button" id="btn-clear-selected-dispatch" onclick="clearSelectedDispatchOrders()" class="hidden px-2 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white bg-slate-900 border border-slate-800 transition">
+                        Limpiar
+                    </button>
+                </div>
                 <div class="text-xs text-slate-400 flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     Hoja activa: <span id="label-active-sheet" class="text-emerald-400 font-semibold">Ventas NNN</span>
@@ -1100,6 +1112,8 @@
                         <button onclick="setInboxFilter('paused')" id="inbox-filter-paused" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">⏸️ Pausados</button>
                         <button onclick="setInboxFilter('venta')" id="inbox-filter-venta" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">💰 Ventas</button>
                         <button onclick="setInboxFilter('repesca')" id="inbox-filter-repesca" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🎣 Repesca</button>
+                        <button onclick="setInboxFilter('ya_vendido')" id="inbox-filter-ya_vendido" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">✅ Ya Vendidos</button>
+                        <button onclick="setInboxFilter('cancelado')" id="inbox-filter-cancelado" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">❌ Cancelados</button>
                         <button onclick="setInboxFilter('queja')" id="inbox-filter-queja" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">🚨 Quejas</button>
                     </div>
                 </div>
@@ -5922,8 +5936,10 @@
                     const subtotal = getVal(r, ['subtotal', 'sub'], 7);
                     const total = getVal(r, ['total', 'totalfinal', 'monto'], 8);
                     const metodoPagoCol = getVal(r, ['metododepago', 'metodopago', 'pago', 'metodo'], 9);
-                    const rawFechaDespacho = getVal(r, ['fechadespacho', 'fechaprogramada', 'fechadeenvio', 'fechaentrega']);
+                    const rawFechaDespacho = getVal(r, ['fechadespacho', 'fechaprogramada', 'fechadeenvio', 'fechaentrega'], 10);
                     const fechaProgramadaSheet = normalizeScheduledDate(rawFechaDespacho);
+                    const estadoLogisticaSheet = getVal(r, ['estadologistica', 'estadologistico', 'estado'], 11);
+                    const isSheetCancelled = /cancel/i.test(estadoLogisticaSheet) || /cancel/i.test(rawFechaDespacho);
 
                     let direccion = direccionRaw.trim();
                     if (!direccion || direccion.toLowerCase() === 'true' || direccion.toLowerCase() === 'false') {
@@ -5962,6 +5978,9 @@
                         total: total,
                         fecha_hora: fechaParsed.toISOString(),
                         fecha_programada: fechaProgramadaSheet,
+                        estado_logistica: estadoLogisticaSheet,
+                        estado_entrega: isSheetCancelled ? 'cancelado_sin_perdida' : undefined,
+                        motivo_perdida: isSheetCancelled ? 'Cancelado (detectado en Sheets/Bot)' : undefined,
                         estado: printedOrderIds.includes(ticketId) ? 'impreso' : 'pendiente'
                     });
                 }
@@ -6000,9 +6019,15 @@
 
                 dispatchOrders.sort((a, b) => new Date(b.fecha_hora) - new Date(a.fecha_hora));
 
+                if (typeof applyInboxCancelledSync === 'function') {
+                    applyInboxCancelledSync();
+                }
                 renderDispatchDashboard();
                 if (typeof renderCadeteDashboard === 'function') {
                     renderCadeteDashboard();
+                }
+                if (typeof inboxConversations !== 'undefined' && inboxConversations.length === 0 && typeof prefetchInboxForCancelSync === 'function') {
+                    prefetchInboxForCancelSync();
                 }
             } catch (err) {
                 console.error(err);
@@ -6252,7 +6277,10 @@
             if (dispatchCyclePeriod === 'current_month') {
                 return orders.filter(o => {
                     const d = new Date(o.fecha_hora);
-                    return !isNaN(d.getTime()) && d.getFullYear() === curYear && d.getMonth() === curMonth;
+                    const createdInMonth = !isNaN(d.getTime()) && d.getFullYear() === curYear && d.getMonth() === curMonth;
+                    const sched = normalizeScheduledDate(o.fecha_programada);
+                    const schedInMonth = sched && sched.startsWith(`${curYear}-${String(curMonth + 1).padStart(2, '0')}`);
+                    return createdInMonth || schedInMonth;
                 });
             } else if (dispatchCyclePeriod === 'prev_month') {
                 const prevYear = curMonth === 0 ? curYear - 1 : curYear;
@@ -6558,10 +6586,12 @@
                 const isTransfer = order.metodo_pago.toLowerCase().includes('transf');
                 const prof = calculateOrderProfitability(order, currentDispatchStore);
                 
+                const isCheckedPrint = selectedDispatchOrderIds.has(order.id);
                 return `
-                <div class="p-4 md:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-slate-800/30 transition">
+                <div class="p-4 md:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition ${isCheckedPrint ? 'bg-emerald-950/25 border-l-2 border-emerald-400' : 'hover:bg-slate-800/30'}">
                     <div class="space-y-1 flex-1">
                         <div class="flex items-center gap-2 flex-wrap">
+                            <input type="checkbox" ${isCheckedPrint ? 'checked' : ''} onchange="toggleSelectDispatchOrder('${order.id}', this.checked)" title="Seleccionar para imprimir" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer shrink-0">
                             <span class="font-bold text-white text-base">${escapeHTML(order.cliente_nombre)}</span>
                             <span class="text-xs text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
                                 <i class="fa-brands fa-whatsapp text-emerald-400"></i> ${escapeHTML(order.celular)}
@@ -6690,6 +6720,8 @@
                 </div>
                 `;
             }).join('');
+
+            updateDispatchSelectionBar();
 
             if (deletedOrderIds.length > 0) {
                 container.innerHTML += `
@@ -6973,6 +7005,121 @@
                 </div>
             </div>
             `;
+        }
+
+        let selectedDispatchOrderIds = new Set();
+
+        function toggleSelectDispatchOrder(id, checked) {
+            if (checked) selectedDispatchOrderIds.add(id);
+            else selectedDispatchOrderIds.delete(id);
+            renderDispatchList();
+        }
+
+        function toggleSelectAllDispatchOrders(checked) {
+            const list = getActiveDispatchList();
+            if (checked) list.forEach(o => selectedDispatchOrderIds.add(o.id));
+            else list.forEach(o => selectedDispatchOrderIds.delete(o.id));
+            renderDispatchList();
+        }
+
+        function clearSelectedDispatchOrders() {
+            selectedDispatchOrderIds.clear();
+            renderDispatchList();
+        }
+
+        function updateDispatchSelectionBar() {
+            const list = getActiveDispatchList();
+            const listIds = new Set(list.map(o => o.id));
+            // Contar cuántos de la lista visible están seleccionados
+            const visibleSelected = list.filter(o => selectedDispatchOrderIds.has(o.id));
+            const count = visibleSelected.length;
+
+            const elCount = document.getElementById('count-print-selected');
+            const btnPrint = document.getElementById('btn-print-selected-dispatch');
+            const btnClear = document.getElementById('btn-clear-selected-dispatch');
+            const chkAll = document.getElementById('chk-select-all-dispatch');
+
+            if (elCount) elCount.innerText = count;
+            if (chkAll) {
+                chkAll.checked = list.length > 0 && count === list.length;
+                chkAll.indeterminate = count > 0 && count < list.length;
+            }
+            if (btnPrint) {
+                btnPrint.disabled = count === 0;
+                btnPrint.className = count > 0
+                    ? "px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition border bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400 shadow-lg shadow-emerald-950/40 cursor-pointer"
+                    : "px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition border bg-slate-800/70 text-slate-500 border-slate-700 cursor-not-allowed";
+            }
+            if (btnClear) {
+                if (count > 0) btnClear.classList.remove('hidden');
+                else btnClear.classList.add('hidden');
+            }
+        }
+
+        function printSelectedOrders() {
+            const list = getActiveDispatchList().filter(o => selectedDispatchOrderIds.has(o.id));
+            if (list.length === 0) {
+                alert('Seleccioná al menos un pedido con la casilla para imprimir.');
+                return;
+            }
+            const printArea = document.getElementById('print-area');
+            printArea.innerHTML = list.map(order => generateTicketHTML(order)).join('');
+            printArea.classList.remove('hidden');
+
+            window.print();
+
+            list.forEach(o => {
+                if (!printedOrderIds.includes(o.id)) printedOrderIds.push(o.id);
+                selectedDispatchOrderIds.delete(o.id);
+            });
+            localStorage.setItem('nnn_printed_orders', JSON.stringify(printedOrderIds));
+            renderDispatchDashboard();
+        }
+
+        function normalizePhoneLast10(val) {
+            const digits = String(val || '').replace(/\D/g, '');
+            return digits.length >= 10 ? digits.slice(-10) : digits;
+        }
+
+        function applyInboxCancelledSync() {
+            if (typeof inboxConversations === 'undefined' || !Array.isArray(inboxConversations) || inboxConversations.length === 0) return false;
+            const cancelledKeys = new Set();
+            inboxConversations.forEach(c => {
+                if (String(c.tag || '').toLowerCase() === 'cancelado') {
+                    const k = normalizePhoneLast10(c.session_id);
+                    if (k) cancelledKeys.add(k);
+                }
+            });
+            if (cancelledKeys.size === 0) return false;
+            let changed = false;
+            dispatchOrders.forEach(o => {
+                const k = normalizePhoneLast10(o.celular || o.id);
+                if (k && cancelledKeys.has(k) && !orderLosses[o.id]) {
+                    if (o.estado_entrega !== 'cancelado_sin_perdida') {
+                        o.estado_entrega = 'cancelado_sin_perdida';
+                        o.motivo_perdida = 'Cancelado detectado automáticamente en Inbox';
+                        changed = true;
+                    }
+                }
+            });
+            return changed;
+        }
+
+        let _inboxCancelPrefetchDone = false;
+        async function prefetchInboxForCancelSync() {
+            if (_inboxCancelPrefetchDone) return;
+            _inboxCancelPrefetchDone = true;
+            try {
+                const res = await fetch(`${INBOX_API_BASE}/nnn-inbox-list?t=${Date.now()}`);
+                const data = await res.json();
+                if (data && data.ok && Array.isArray(data.conversations)) {
+                    inboxConversations = data.conversations;
+                    if (applyInboxCancelledSync()) {
+                        renderDispatchDashboard();
+                        if (typeof renderCadeteDashboard === 'function') renderCadeteDashboard();
+                    }
+                }
+            } catch (e) {}
         }
 
         function printCurrentBatch() {
@@ -8144,16 +8291,19 @@
                 const override = cadeteOverrides[orderId] || {};
                 const lossData = orderLosses[orderId] || {};
 
-                // Costo base flete moto según localidad
+                const effectiveStatus = lossData.status || order.estado_entrega || '';
+                const isAutoCancelledNoLoss = effectiveStatus === 'cancelado_sin_perdida';
+
+                // Costo base flete moto según localidad ($0 si se canceló antes de salir la moto)
                 const matched = matchDeliveryCadeteCost(order.direccion, order.costo_envio);
-                const baseFlete = override.cadeteCost !== undefined ? override.cadeteCost : matched.cost;
-                const attempts = override.attempts !== undefined ? override.attempts : (lossData.status === 'doble_envio_perdida' ? 2 : 1);
+                const baseFlete = override.cadeteCost !== undefined ? override.cadeteCost : (isAutoCancelledNoLoss ? 0 : matched.cost);
+                const attempts = override.attempts !== undefined ? override.attempts : (effectiveStatus === 'doble_envio_perdida' ? 2 : (isAutoCancelledNoLoss ? 0 : 1));
                 const orderFlete = baseFlete * attempts;
 
                 // Modo de pago
                 let paymentMode = override.paymentMode;
                 if (!paymentMode) {
-                    if (lossData.status && lossData.status.includes('cancelado')) {
+                    if (effectiveStatus && effectiveStatus.includes('cancelado')) {
                         paymentMode = 'cancelado';
                     } else {
                         const m = (order.metodo_pago || '').toLowerCase();
@@ -12658,7 +12808,7 @@
         function setInboxFilter(filter) {
             inboxChannelFilter = filter;
             try { localStorage.setItem('croc_inbox_last_filter', filter); } catch (e) {}
-            ['all', 'whatsapp', 'instagram', 'facebook', 'paused', 'venta', 'repesca', 'queja'].forEach(f => {
+            ['all', 'whatsapp', 'instagram', 'facebook', 'paused', 'venta', 'ya_vendido', 'cancelado', 'repesca', 'queja'].forEach(f => {
                 const b = document.getElementById(`inbox-filter-${f}`);
                 if (!b) return;
                 b.className = (f === filter)
@@ -12690,6 +12840,8 @@
 
         function getInboxTagBadge(tag) {
             const t = String(tag || 'consulta').toLowerCase();
+            if (t === 'cancelado') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/50 font-black">❌ Cancelado</span>';
+            if (t === 'ya_vendido') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-black">✅ Ya Vendido</span>';
             if (t === 'venta') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-black">💰 Venta</span>';
             if (t === 'queja') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40 font-black">🚨 Queja</span>';
             if (t === 'vip') return '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-black">🎁 VIP 5%</span>';
@@ -12711,7 +12863,7 @@
             const filtered = inboxConversations.filter(c => {
                 const tag = String(c.tag || 'consulta').toLowerCase();
                 if (inboxChannelFilter === 'paused' && !c.bot_paused) return false;
-                if (['venta', 'repesca', 'queja'].includes(inboxChannelFilter) && tag !== inboxChannelFilter) return false;
+                if (['venta', 'ya_vendido', 'cancelado', 'repesca', 'queja'].includes(inboxChannelFilter) && tag !== inboxChannelFilter) return false;
                 if (['whatsapp', 'instagram', 'facebook'].includes(inboxChannelFilter) && String(c.channel || '').toLowerCase() !== inboxChannelFilter) return false;
                 if (q) {
                     const hay = `${c.client_name || ''} ${c.session_id || ''} ${c.last_message || ''}`.toLowerCase();
