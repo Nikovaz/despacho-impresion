@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v22-multibrand-inbox';
+const CACHE_NAME = 'crocscale-v23-21-carousels-15hs';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
