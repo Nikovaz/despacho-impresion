@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v34-moto-no-especificado-all';
+const CACHE_NAME = 'crocscale-v35-web-enviopack-btn';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
