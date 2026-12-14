@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v24-sakkal-dashboard';
+const CACHE_NAME = 'crocscale-v33-moto-no-especificado-fix';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
