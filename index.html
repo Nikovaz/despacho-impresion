@@ -6005,7 +6005,7 @@
                     }
 
                     const fechaParsed = parseGoogleDate(rawFecha);
-                    const isEnvio = !/\bno\b|\bretira|\bretiro/i.test(costoEnvio);
+                    const isEnvio = !/^\s*no\s*$|\bsin env[ií]o\b|\bretira|\bretiro/i.test(costoEnvio);
 
                     let metodo = customPaymentMethods[ticketId];
                     if (!metodo) {
@@ -6052,7 +6052,7 @@
                 dispatchOrders = dispatchOrders.map(o => {
                     if (editedOrders[o.id]) {
                         const ed = { ...editedOrders[o.id] };
-                        if (ed.tipoEntrega === 'cadete' && ed.envio === false && !/\bno\b|\bretira|\bretiro/i.test(ed.costo_envio || '')) {
+                        if (ed.tipoEntrega === 'cadete' && ed.envio === false && !/^\s*no\s*$|\bsin env[ií]o\b|\bretira|\bretiro/i.test(ed.costo_envio || '')) {
                             ed.envio = true;
                             editedOrders[o.id].envio = true;
                         }
@@ -7310,7 +7310,7 @@
                     const fechaParsed = parseGoogleDate(rawFecha);
                     
                     const isConfirmed = confirmoStr !== 'NO' && (confirmoStr === 'SI' || confirmoStr === 'S' || confirmoStr === 'CONFIRMADO' || confirmoStr === 'TRUE' || confirmoStr === 'EFECTIVO' || confirmoStr === 'TRANSFERENCIA' || confirmoStr === '' || parseMonto(totalStr) > 0);
-                    const isEnvio = !/\bno\b|\bretira|\bretiro/i.test(costoEnvio);
+                    const isEnvio = !/^\s*no\s*$|\bsin env[ií]o\b|\bretira|\bretiro/i.test(costoEnvio);
                     const totalMonto = parseMonto(totalStr);
                     const locality = extractLocalityName(currentAnalyticsStore, direccionRaw, costoEnvio);
 
