@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v35-web-enviopack-btn';
+const CACHE_NAME = 'crocscale-v36-real-shipping-cost';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

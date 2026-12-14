@@ -5081,6 +5081,30 @@
             }
         }
 
+        function promptSetCustomShippingCost(orderId) {
+            const order = (dispatchOrders || []).find(o => o.id === orderId);
+            if (!order) return;
+            const current = (order.customCadeteCost !== undefined && order.customCadeteCost !== null && order.customCadeteCost !== '') ? order.customCadeteCost : '';
+            const val = prompt(`Costo REAL del envío / correo para ${order.cliente_nombre} (en pesos, sin signos — dejá vacío para volver al automático):`, current);
+            if (val === null) return;
+            const cleaned = val.trim();
+            const isInt = /oca|urbano|sucursal|interior|\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || ''));
+            const prevEd = editedOrders[orderId] || {};
+            if (cleaned === '') {
+                delete prevEd.customCadeteCost;
+            } else {
+                prevEd.customCadeteCost = parseMonto(cleaned);
+                if (isInt) {
+                    prevEd.tipoEntrega = 'correo';
+                    prevEd.envio = false;
+                }
+            }
+            editedOrders[orderId] = prevEd;
+            localStorage.setItem('croc_edited_orders', JSON.stringify(editedOrders));
+            if (typeof syncStateToCloud === 'function') syncStateToCloud();
+            if (typeof renderDispatchDashboard === 'function') renderDispatchDashboard();
+        }
+
         function openEditOrderModal(orderId) {
             populateQuickCatalogSelectors();
             const order = dispatchOrders.find(o => o.id === orderId);
@@ -5098,8 +5122,12 @@
             document.getElementById('eo-products').value = formatProductsForEditor(order.detalles);
             
             const isPunto = order.tipoEntrega === 'punto_encuentro' || (order.direccion || '').toLowerCase().includes('encuentro') || (order.costo_envio || '').toLowerCase().includes('encuentro');
+            const isCorreo = order.tipoEntrega === 'correo' || /oca|urbano|sucursal|interior|\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || ''));
             const elDelType = document.getElementById('eo-delivery-type');
-            if (elDelType) elDelType.value = isPunto ? 'punto_encuentro' : 'cadete';
+            if (elDelType) elDelType.value = isPunto ? 'punto_encuentro' : (isCorreo ? 'correo' : 'cadete');
+
+            const elCustShip = document.getElementById('eo-custom-shipping');
+            if (elCustShip) elCustShip.value = (order.customCadeteCost !== undefined && order.customCadeteCost !== null && order.customCadeteCost !== '') ? order.customCadeteCost : '';
 
             const elDelAtt = document.getElementById('eo-delivery-attempts');
             if (elDelAtt) elDelAtt.value = (order.segundaEntrega || order.intentosCadete === 2) ? '2' : '1';
@@ -5159,6 +5187,7 @@
             const attempts = parseInt(document.getElementById('eo-delivery-attempts')?.value || '1', 10);
 
             const scheduledDate = document.getElementById('eo-scheduled-date')?.value || '';
+            const customShipRaw = (document.getElementById('eo-custom-shipping')?.value || '').trim();
 
             const changes = {
                 cliente_nombre: name,
@@ -5167,6 +5196,7 @@
                 costo_envio: shipping,
                 envio: deliveryType === 'cadete' && !/^\s*no\s*$|\bsin env[ií]o\b|\bretira|\bretiro/i.test(shipping),
                 tipoEntrega: deliveryType,
+                customCadeteCost: customShipRaw !== '' ? parseMonto(customShipRaw) : '',
                 intentosCadete: attempts,
                 segundaEntrega: attempts === 2,
                 fecha_programada: scheduledDate,
@@ -6722,7 +6752,7 @@
                         <div class="flex items-center gap-2 pt-2 border-t border-slate-800/80 mt-2 flex-wrap text-xs">
                             <span class="text-slate-400">Fábrica: <b class="${prof.isCancelled ? 'line-through text-slate-500' : 'text-rose-400 font-bold'}">$${prof.estimatedCost.toLocaleString('es-AR')}</b></span>
                             <span class="text-slate-600">•</span>
-                            <span class="text-slate-400">Cadete: <b class="text-amber-400 font-bold">$${prof.cadeteCost.toLocaleString('es-AR')}</b> <span class="text-[10px] text-slate-500">(${prof.cadeteZone})</span></span>
+                            <span class="text-slate-400">${(order.tipoEntrega === 'correo' || /oca|urbano|sucursal|interior|\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || ''))) ? 'Correo/Envío' : 'Cadete'}: <b class="text-amber-400 font-bold">$${prof.cadeteCost.toLocaleString('es-AR')}</b> <span class="text-[10px] text-slate-500">(${prof.cadeteZone})</span> <button onclick="promptSetCustomShippingCost('${order.id}')" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-500/25 text-amber-300 border border-slate-700 hover:border-amber-500/40 text-[10px] font-semibold transition" title="Cargar costo real de envío (OCA / Urbano / Moto)">✏️ Real</button></span>
                             <span class="text-slate-600">•</span>
                             ${prof.netProfit >= 0 ? `
                                 <span class="bg-emerald-500/20 text-emerald-300 font-black px-2 py-0.5 rounded-lg border border-emerald-500/40 flex items-center gap-1">
@@ -15020,9 +15050,14 @@
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Tipo de Entrega:</label>
                             <select id="eo-delivery-type" class="w-full bg-slate-900 text-white text-xs rounded-lg p-2 border border-slate-700 focus:outline-none focus:border-amber-500">
-                                <option value="cadete">🛵 Envío a Domicilio por Cadete</option>
+                                <option value="cadete">🛵 Envío a Domicilio por Cadete (AMBA)</option>
+                                <option value="correo">📦 Correo Interior / EnvíoPack (OCA / Urbano)</option>
                                 <option value="punto_encuentro">🤝 Punto de Encuentro / Retiro ($0 Cadete)</option>
                             </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Costo Real Envío / Correo ($):</label>
+                            <input type="number" id="eo-custom-shipping" placeholder="Ej: 17631 (vacío = auto)" class="w-full bg-slate-900 text-amber-300 text-xs font-mono rounded-lg p-2 border border-slate-700 focus:outline-none focus:border-amber-500">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Intentos de Entrega (Reintentos):</label>
