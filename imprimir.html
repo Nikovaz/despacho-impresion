@@ -5964,6 +5964,35 @@
             renderDispatchList();
         }
 
+        function isOrderPaid(order) {
+            if (!order) return false;
+            const ed = editedOrders[order.id];
+            if (ed && typeof ed.pagado === 'boolean') return ed.pagado;
+            try {
+                const epMap = JSON.parse(localStorage.getItem('croc_ep_orders') || '{}');
+                if (epMap && epMap[order.id]) return true;
+            } catch (e) {}
+            const mp = String(order.metodo_pago || '').toLowerCase();
+            return mp.includes('pagado') || mp.includes('abonado') || mp.includes('acreditado');
+        }
+
+        function toggleOrderPaid(id) {
+            const o = dispatchOrders.find(x => x.id === id);
+            const cur = o ? isOrderPaid(o) : Boolean(editedOrders[id] && editedOrders[id].pagado);
+            const next = !cur;
+            if (!editedOrders[id]) editedOrders[id] = {};
+            editedOrders[id].pagado = next;
+            if (next) {
+                customPaymentMethods[id] = 'Transferencia';
+                localStorage.setItem('nnn_payment_methods', JSON.stringify(customPaymentMethods));
+                if (o) o.metodo_pago = 'Transferencia';
+            }
+            localStorage.setItem('nnn_edited_orders', JSON.stringify(editedOrders));
+            if (typeof pushCloudState === 'function') pushCloudState();
+            renderDispatchList();
+        }
+
+
         async function fetchDispatchOrders() {
             const icon = document.getElementById('refresh-icon-dispatch');
             if (icon) icon.classList.add('fa-spin');
@@ -6686,10 +6715,11 @@
                 const isImpreso = printedOrderIds.includes(order.id);
                 const isTransfer = order.metodo_pago.toLowerCase().includes('transf');
                 const prof = calculateOrderProfitability(order, currentDispatchStore);
+                const isPaid = isOrderPaid(order);
                 
                 const isCheckedPrint = selectedDispatchOrderIds.has(order.id);
                 return `
-                <div class="p-4 md:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition ${isCheckedPrint ? 'bg-emerald-950/25 border-l-2 border-emerald-400' : 'hover:bg-slate-800/30'}">
+                <div class="relative p-4 md:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition ${isCheckedPrint ? 'bg-emerald-950/25 border-l-2 border-emerald-400' : (isPaid && !prof.isCancelled ? 'bg-emerald-950/15 border-l-4 border-emerald-500/80 hover:bg-emerald-950/25' : 'hover:bg-slate-800/30')}">
                     <div class="space-y-1 flex-1">
                         <div class="flex items-center gap-2 flex-wrap">
                             <input type="checkbox" ${isCheckedPrint ? 'checked' : ''} onchange="toggleSelectDispatchOrder('${order.id}', this.checked)" title="Seleccionar para imprimir" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer shrink-0">
@@ -6704,6 +6734,7 @@
                             <span class="text-xs px-2 py-0.5 rounded font-bold ${isTransfer ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'}">
                                 ${isTransfer ? '💳 Transferencia' : '💵 Efectivo'}
                             </span>
+                            ${(isPaid && !prof.isCancelled) ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border-2 border-emerald-400 bg-emerald-950/85 text-emerald-300 font-black text-[11px] uppercase tracking-widest -rotate-2 shadow-[0_0_12px_rgba(16,185,129,0.4)] select-none"><i class="fa-solid fa-stamp"></i> PAGADO</span>` : ''}
                             ${order.fecha_programada ? `<span class="text-xs px-2 py-0.5 rounded-full font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center gap-1"><i class="fa-solid fa-calendar-day"></i> Programado: ${order.fecha_programada}</span>` : ''}
                             ${prof.isLoss ? `<span class="text-xs px-2 py-0.5 rounded-full font-black bg-rose-500/20 text-rose-300 border border-rose-500/40">🔴 PÉRDIDA CADETE</span>` : ''}
                             ${(prof.isCancelled && !prof.isLoss) ? `<span class="text-xs px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400 border border-slate-700">⚪ CANCELADO</span>` : ''}
@@ -6745,6 +6776,7 @@
                                 <span class="text-slate-500">Pago:</span>
                                 <button onclick="setPaymentMethod('${order.id}', 'Efectivo')" class="px-2 py-0.5 rounded text-[11px] font-bold ${!isTransfer ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-400 hover:text-white'} transition">💵 Efvo</button>
                                 <button onclick="setPaymentMethod('${order.id}', 'Transferencia')" class="px-2 py-0.5 rounded text-[11px] font-bold ${isTransfer ? 'bg-sky-600 text-white' : 'bg-slate-900 text-slate-400 hover:text-white'} transition">💳 Transf</button>
+                                <button onclick="toggleOrderPaid('${order.id}')" class="px-2 py-0.5 rounded text-[11px] font-black border transition ${isPaid ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-slate-900 text-emerald-400/80 border-emerald-500/30 hover:bg-emerald-950/50 hover:text-emerald-300'}" title="Marcar / desmarcar sello PAGADO (no cobrar al entregar)">✅ ${isPaid ? 'PAGADO' : 'Marcar Pagado'}</button>
                             </div>
                         </div>
 
@@ -6776,17 +6808,21 @@
 
                     <div class="flex md:flex-col items-end justify-between w-full md:w-auto gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-slate-800">
                         <div class="text-left md:text-right">
-                            <div class="text-xs text-slate-400 font-semibold uppercase">${prof.isCancelled ? 'Estado Venta' : 'Total a Cobrar'}</div>
+                            <div class="text-xs font-semibold uppercase ${prof.isCancelled ? 'text-slate-400' : (isPaid ? 'text-emerald-400' : 'text-slate-400')}">${prof.isCancelled ? 'Estado Venta' : (isPaid ? '✅ Ya Pagado (No Cobrar)' : 'Total a Cobrar')}</div>
                             ${prof.isCancelled ? `
                                 <div>
                                     <s class="text-slate-500 text-xs">${escapeHTML(order.total)}</s>
                                     <div class="text-base font-black text-rose-400">CANCELADO</div>
                                 </div>
+                            ` : (isPaid ? `
+                                <div class="flex flex-col items-start md:items-end">
+                                    <div class="text-xl font-black text-emerald-400">$0 <span class="text-xs font-bold text-emerald-300/80">(${escapeHTML(order.total)} pago)</span></div>
+                                </div>
                             ` : `
                                 <div class="text-xl font-black text-white">
                                     ${escapeHTML(order.total)}
                                 </div>
-                            `}
+                            `)}
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap justify-end">
                             <button onclick="openOrderLossModal('${order.id}')" class="px-2.5 py-2 ${prof.isLoss ? 'bg-rose-600/30 border-rose-500/60 text-rose-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'} rounded-xl text-xs font-bold flex items-center gap-1.5 transition border border-slate-700" title="Registrar Pérdida / Cancelación">
@@ -6921,6 +6957,7 @@
                 }
             });
 
+            const ticketIsPaid = isOrderPaid(order);
             if (printMode === 'a4') {
                 return `
                 <div class="ticket-a4 ticket-break">
@@ -6929,6 +6966,11 @@
                             <h1 style="font-size:24px; font-weight:900; margin:0; letter-spacing:1px;">${order.tienda.toUpperCase()}</h1>
                             <div style="font-size:13px; color:#555; margin-top:2px;">Comanda de Preparación & Remito de Entrega</div>
                         </div>
+                        ${ticketIsPaid ? `
+                        <div style="border:3px double #15803d; color:#15803d; padding:6px 16px; border-radius:8px; text-align:center; transform:rotate(-3deg); background:#f0fdf4;">
+                            <div style="font-size:20px; font-weight:900; letter-spacing:2px; line-height:1.1;">★ PAGADO ★</div>
+                            <div style="font-size:10px; font-weight:800; letter-spacing:1px;">NO COBRAR AL ENTREGAR</div>
+                        </div>` : ''}
                         <div style="text-align:right;">
                             <div style="font-size:14px; font-weight:bold;">TICKET: <span style="font-family:monospace;">${order.id}</span></div>
                             <div style="font-size:13px; color:#333;">${fechaStr} hs</div>
@@ -7007,8 +7049,9 @@
                             <div style="font-size:13px; color:#555;">Firma receptor: _______________________</div>
                         </div>
                         <div style="text-align:right;">
-                            <div style="font-size:12px; text-transform:uppercase; color:#666;">Total a Cobrar</div>
-                            <div style="font-size:26px; font-weight:900; color:#000;">${escapeHTML(order.total)}</div>
+                            <div style="font-size:12px; text-transform:uppercase; color:${ticketIsPaid ? '#15803d' : '#666'}; font-weight:${ticketIsPaid ? '900' : 'normal'};">${ticketIsPaid ? 'YA PAGADO · NO COBRAR' : 'Total a Cobrar'}</div>
+                            <div style="font-size:26px; font-weight:900; color:${ticketIsPaid ? '#15803d' : '#000'};">${ticketIsPaid ? '$0' : escapeHTML(order.total)}</div>
+                            ${ticketIsPaid ? `<div style="font-size:11px; color:#555;">Abonado: ${escapeHTML(order.total)}</div>` : ''}
                         </div>
                     </div>
                 </div>
@@ -7020,6 +7063,11 @@
                 <div style="text-align:center; font-weight:900; font-size:20px; letter-spacing:0.5px; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:8px;">
                     ${order.tienda.toUpperCase()}
                 </div>
+                ${ticketIsPaid ? `
+                <div style="border:3px solid #000; padding:6px 8px; margin:6px 0 8px 0; text-align:center; border-radius:4px; background:#f0f0f0;">
+                    <div style="font-size:22px; font-weight:900; letter-spacing:2px; line-height:1.1;">★ PAGADO ★</div>
+                    <div style="font-size:11px; font-weight:900; letter-spacing:0.8px; margin-top:2px;">NO COBRAR AL ENTREGAR</div>
+                </div>` : ''}
                 
                 <div style="font-size:13px; border-bottom:1px dashed #000; padding-bottom:6px; margin-bottom:8px;">
                     <div><b>TICKET:</b> ${order.id}</div>
@@ -7089,9 +7137,10 @@
                 </div>
 
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0;">
-                    <span style="font-size:16px; font-weight:bold;">TOTAL A COBRAR:</span>
-                    <span style="font-size:22px; font-weight:900;">${escapeHTML(order.total)}</span>
+                    <span style="font-size:16px; font-weight:bold;">${ticketIsPaid ? 'YA PAGADO:' : 'TOTAL A COBRAR:'}</span>
+                    <span style="font-size:22px; font-weight:900;">${ticketIsPaid ? '$0' : escapeHTML(order.total)}</span>
                 </div>
+                ${ticketIsPaid ? `<div style="text-align:right; font-size:12px; font-weight:bold; margin-top:-4px; margin-bottom:6px;">(Abonado: ${escapeHTML(order.total)} — NO COBRAR)</div>` : ''}
 
                 <!-- CAJA DE DATOS DE TRANSFERENCIA EN TICKET TÉRMICO (LIMPIA Y ALINEADA) -->
                 <div style="background:#f4f4f5; border:1.5px dashed #000; padding:8px 10px; border-radius:6px; margin:8px 0; font-size:12px; color:#000; line-height:1.35;">
