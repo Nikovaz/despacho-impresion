@@ -5987,8 +5987,8 @@
                 localStorage.setItem('nnn_payment_methods', JSON.stringify(customPaymentMethods));
                 if (o) o.metodo_pago = 'Transferencia';
             }
-            localStorage.setItem('nnn_edited_orders', JSON.stringify(editedOrders));
-            if (typeof pushCloudState === 'function') pushCloudState();
+            localStorage.setItem('croc_edited_orders', JSON.stringify(editedOrders));
+            if (typeof pushCloudAppState === 'function') pushCloudAppState();
             renderDispatchList();
         }
 
