@@ -5032,7 +5032,7 @@
             const isSuc = /sucursal|oca/i.test(dir + ' ' + env);
             const modalidad = isSuc ? 'S' : 'D';
             const correo = isSuc ? 'oca' : 'urbano';
-            if (!confirm(`¿Cargar como PAGADO en tiendannn.com + EnvíoPack?\n\n• Cliente: ${order.cliente_nombre}\n• Tel: ${order.celular}\n• CP: ${cp} (${isSuc ? 'Sucursal OCA' : 'Domicilio Urbano'})\n• Total: ${order.total}`)) return;
+            if (!confirm(`¿Cargar como PAGADO en tiendannn.com + Zipnova?\n\n• Cliente: ${order.cliente_nombre}\n• Tel: ${order.celular}\n• CP: ${cp} (${isSuc ? 'Sucursal OCA' : 'Domicilio Urbano'})\n• Total: ${order.total}`)) return;
 
             const origHtml = btnEl ? btnEl.innerHTML : '';
             if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Cargando...'; }
@@ -5071,7 +5071,7 @@
                 };
                 localStorage.setItem('croc_ep_orders', JSON.stringify(epMap));
                 if (typeof renderDispatchDashboard === 'function') renderDispatchDashboard();
-                const epTxt = data.enviopack_envio_id ? `EnvíoPack #${data.enviopack_envio_id}` : (data.enviopack_pedido_id ? `EnvíoPack Pedido #${data.enviopack_pedido_id}` : 'Cargado en WooCommerce');
+                const epTxt = data.enviopack_envio_id ? `Zipnova #${data.enviopack_envio_id}` : (data.enviopack_pedido_id ? `EnvíoPack Pedido #${data.enviopack_pedido_id}` : 'Cargado en WooCommerce');
                 if (confirm(`✅ ¡Listo! Pedido #${data.order_number} creado como PAGADO en tiendannn.com (${epTxt}).\n\n¿Abrimos el Ticket Térmico 80mm/A4 ahora?`)) {
                     window.open(data.ticket_url, '_blank');
                 }
@@ -6834,13 +6834,13 @@
                                 const isNNN = (order.tienda || '').toLowerCase().includes('nnn');
                                 if (!isNNN) return '';
                                 if (epInfo && epInfo.ticket_url) {
-                                    return `<a href="${epInfo.ticket_url}" target="_blank" class="px-3 py-2 bg-emerald-600/30 hover:bg-emerald-600/45 text-emerald-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition border border-emerald-500/50" title="Abrir Ticket Térmico Web #${epInfo.order_number} (EnvíoPack #${epInfo.enviopack_envio_id || epInfo.enviopack_pedido_id || 'OK'})">
+                                    return `<a href="${epInfo.ticket_url}" target="_blank" class="px-3 py-2 bg-emerald-600/30 hover:bg-emerald-600/45 text-emerald-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition border border-emerald-500/50" title="Abrir Ticket Térmico Web #${epInfo.order_number} (Zipnova #${epInfo.enviopack_envio_id || epInfo.enviopack_pedido_id || 'OK'})">
                                         <i class="fa-solid fa-receipt"></i> Ticket Web #${epInfo.order_number}
                                     </a>`;
                                 }
                                 const isInterior = /oca|urbano|sucursal|interior|\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || ''));
-                                return `<button onclick="sendOrderToWebEnvioPack('${order.id}', this)" class="px-3 py-2 ${isInterior ? 'bg-cyan-500/25 hover:bg-cyan-500/40 text-cyan-200 border-cyan-400/50' : 'bg-slate-800/80 hover:bg-cyan-600/25 text-cyan-300/80 border-slate-700'} rounded-xl text-xs font-bold flex items-center gap-1.5 transition border" title="Crear pedido PAGADO en tiendannn.com + EnvíoPack y obtener Ticket Térmico">
-                                    <i class="fa-solid fa-box-open"></i> Web + EnvíoPack
+                                return `<button onclick="sendOrderToWebEnvioPack('${order.id}', this)" class="px-3 py-2 ${isInterior ? 'bg-cyan-500/25 hover:bg-cyan-500/40 text-cyan-200 border-cyan-400/50' : 'bg-slate-800/80 hover:bg-cyan-600/25 text-cyan-300/80 border-slate-700'} rounded-xl text-xs font-bold flex items-center gap-1.5 transition border" title="Crear pedido PAGADO en tiendannn.com + Zipnova y obtener Ticket Térmico">
+                                    <i class="fa-solid fa-box-open"></i> Web + Zipnova
                                 </button>`;
                             })()}
                             <button onclick="promptSetScheduledDate('${order.id}')" class="px-2.5 py-2 ${order.fecha_programada ? 'bg-purple-600/30 border-purple-500/50 text-purple-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'} rounded-xl text-xs font-bold flex items-center gap-1.5 transition border border-slate-700" title="Programar fecha futura">
