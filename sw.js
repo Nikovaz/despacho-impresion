@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v36-real-shipping-cost';
+const CACHE_NAME = 'crocscale-v37-dynamic-clients-auth';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

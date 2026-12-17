@@ -2597,17 +2597,48 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Tienda Asignada</label>
-                    <select id="modal-select-store" class="w-full bg-slate-950 text-white text-xs rounded-xl px-3 py-2.5 border border-slate-800 focus:outline-none focus:border-emerald-500">
+                    <select id="modal-select-store" onchange="toggleNewStoreFields()" class="w-full bg-slate-950 text-white text-xs rounded-xl px-3 py-2.5 border border-slate-800 focus:outline-none focus:border-emerald-500">
                         <option value="adar">Adar Import (Ventas Adar)</option>
                         <option value="nacha">NachaHome (Ventas NachaHome)</option>
                         <option value="nnn">NNN Tienda (Ventas NNN)</option>
                         <option value="sakkal">Tienda Sakkal (Ventas Sakkal)</option>
+                        <option value="__new__">➕ Crear Nueva Tienda / Cliente (Sin tocar código)</option>
                     </select>
+                </div>
+
+                <div id="wrap-new-store-fields" class="hidden space-y-2.5 p-3 bg-emerald-950/20 border border-emerald-500/30 rounded-2xl">
+                    <div class="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Alta Dinámica de Tienda (Sync Nube)
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">ID / Slug Tienda *</label>
+                            <input type="text" id="modal-new-store-slug" placeholder="ej: alfisjeans" class="w-full bg-slate-950 text-white text-xs rounded-lg px-2.5 py-2 border border-slate-800 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Margen Estimado (%)</label>
+                            <input type="number" id="modal-new-store-margin" value="40" min="5" max="95" class="w-full bg-slate-950 text-white text-xs rounded-lg px-2.5 py-2 border border-slate-800 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Google Sheet URL o ID (opcional)</label>
+                        <input type="text" id="modal-new-store-sheet" placeholder="Pegá el link completo de Google Sheets o el ID" class="w-full bg-slate-950 text-white text-xs rounded-lg px-2.5 py-2 border border-slate-800 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">GID Pestaña</label>
+                            <input type="text" id="modal-new-store-gid" value="0" class="w-full bg-slate-950 text-white text-xs rounded-lg px-2.5 py-2 border border-slate-800 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Webhook n8n / Inbox (opcional)</label>
+                            <input type="text" id="modal-new-store-webhook" placeholder="https://n8n.totodrilo.cloud/..." class="w-full bg-slate-950 text-white text-xs rounded-lg px-2.5 py-2 border border-slate-800 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1.5">Módulos Habilitados</label>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 gap-2">
                         <label class="flex items-center gap-2 p-2.5 bg-slate-950 rounded-xl border border-slate-800 cursor-pointer text-xs">
                             <input type="checkbox" id="modal-check-dispatch" class="rounded bg-slate-900 text-emerald-500 focus:ring-0">
                             <span>📦 Despacho</span>
@@ -2618,7 +2649,11 @@
                         </label>
                         <label class="flex items-center gap-2 p-2.5 bg-slate-950 rounded-xl border border-slate-800 cursor-pointer text-xs">
                             <input type="checkbox" id="modal-check-autopublisher" checked class="rounded bg-slate-900 text-pink-500 focus:ring-0">
-                            <span>📲 Autopubli</span>
+                            <span>📲 Autopublicador</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2.5 bg-slate-950 rounded-xl border border-slate-800 cursor-pointer text-xs">
+                            <input type="checkbox" id="modal-check-inbox" checked class="rounded bg-slate-900 text-sky-400 focus:ring-0">
+                            <span>💬 Inbox Omnicanal</span>
                         </label>
                     </div>
                 </div>
@@ -2774,6 +2809,14 @@
                 localStorage.setItem('croc_banner_scope', bannerCalculationScope);
             }
 
+            // 9. Dynamic Custom Stores (Clientes creados desde el Panel Admin)
+            if (cloudState.customStores && typeof cloudState.customStores === 'object') {
+                customStores = { ...customStores, ...cloudState.customStores };
+                localStorage.setItem('croc_custom_stores', JSON.stringify(customStores));
+                if (typeof hydrateDynamicStores === 'function') hydrateDynamicStores();
+                hasChanges = true;
+            }
+
             // 9. Cadete Overrides (Estado de rendición de la moto: flete, viajes, pagos, efectivo en mano, notas)
             if (cloudState.cadeteOverrides && typeof cloudState.cadeteOverrides === 'object') {
                 cadeteOverrides = { ...cadeteOverrides, ...cloudState.cadeteOverrides };
@@ -2847,6 +2890,7 @@
                     deletedApItems: (typeof deletedApItems !== 'undefined' ? deletedApItems : []),
                     apDateOverrides: (typeof apDateOverrides !== 'undefined' ? apDateOverrides : {}),
                     apPublishedEvents: (typeof apPublishedEvents !== 'undefined' ? apPublishedEvents : {}),
+                    customStores: (typeof customStores !== 'undefined' ? customStores : {}),
                     updatedAt: new Date().toISOString(),
                     updatedBy: currentUser?.username || 'usuario'
                 };
@@ -3621,6 +3665,47 @@
             }
         };
 
+        // Tiendas dinámicas creadas desde el panel Admin (persistidas en Supabase Cloud State)
+        let customStores = JSON.parse(localStorage.getItem('croc_custom_stores') || '{}');
+
+        function hydrateDynamicStores() {
+            Object.entries(customStores || {}).forEach(([slug, cfg]) => {
+                if (slug && cfg && cfg.name) {
+                    STORES_CONFIG[slug] = cfg;
+                }
+            });
+            const selIds = ['modal-select-store', 'dispatch-store-selector', 'analytics-store-selector', 'ap-store-selector'];
+            selIds.forEach(selId => {
+                const sel = document.getElementById(selId);
+                if (!sel) return;
+                const newOpt = sel.querySelector('option[value="__new__"]');
+                Object.entries(customStores || {}).forEach(([slug, cfg]) => {
+                    if (!sel.querySelector(`option[value="${slug}"]`)) {
+                        const opt = document.createElement('option');
+                        opt.value = slug;
+                        opt.textContent = `${cfg.name} (${cfg.sheetLabel || 'Dinámica'})`;
+                        if (newOpt) sel.insertBefore(opt, newOpt);
+                        else sel.appendChild(opt);
+                    }
+                });
+            });
+        }
+
+        function toggleNewStoreFields() {
+            const sel = document.getElementById('modal-select-store');
+            const wrap = document.getElementById('wrap-new-store-fields');
+            if (!sel || !wrap) return;
+            const isNew = sel.value === '__new__';
+            wrap.classList.toggle('hidden', !isNew);
+            if (isNew) {
+                const comp = (document.getElementById('modal-input-company')?.value || '').trim();
+                const slugEl = document.getElementById('modal-new-store-slug');
+                if (slugEl && !slugEl.value && comp) {
+                    slugEl.value = comp.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 24);
+                }
+            }
+        }
+
         // Estado global de sesión y navegación
         let currentUser = null; // { username, company_name, role, store_key, modules_allowed, is_active }
         let currentMainView = 'dispatch';
@@ -3743,51 +3828,24 @@
                 let authenticated = false;
                 let userData = null;
 
-                // 1. Intentar RPC seguro si existe en la base de datos
-                if (supabaseClient) {
-                    try {
-                        const { data, error } = await supabaseClient.rpc('portal_login', {
-                            p_username: usernameInput,
-                            p_password_hash: passHash
-                        });
-                        if (!error && data && data.success && data.user) {
-                            authenticated = true;
-                            userData = data.user;
-                        }
-                    } catch(rpcErr) {
-                        console.warn('RPC auth fallback triggered:', rpcErr);
-                    }
+                // 1. Validación estricta vía RPC seguro en Supabase (portal_login con SHA-256)
+                if (!supabaseClient) {
+                    throw new Error('No se pudo conectar al servidor de autenticación.');
                 }
-
-                // 2. Acceso resiliente SuperAdmin y Clientes (Evita bloqueos por caídas o pausas)
-                if (!authenticated) {
-                    const isSuper = ['croc', 'admin', 'totodrilo', 'nicolas', 'crocscale'].includes(usernameInput);
-                    if (isSuper) {
-                        userData = {
-                            username: usernameInput,
-                            company_name: 'CrocScale Agency',
-                            role: 'superadmin',
-                            is_active: true,
-                            modules_allowed: ['dispatch', 'analytics', 'autopublisher', 'admin'],
-                            store_key: null
-                        };
-                        authenticated = true;
-                    } else if (STORES_CONFIG[usernameInput]) {
-                        userData = {
-                            username: usernameInput,
-                            company_name: STORES_CONFIG[usernameInput].name,
-                            role: 'client',
-                            is_active: true,
-                            modules_allowed: ['dispatch', 'analytics', 'autopublisher'],
-                            store_key: usernameInput
-                        };
-                        authenticated = true;
-                    }
+                const { data, error } = await supabaseClient.rpc('portal_login', {
+                    p_username: usernameInput,
+                    p_password_hash: passHash
+                });
+                if (!error && data && data.success && data.user) {
+                    authenticated = true;
+                    userData = data.user;
                 }
 
                 if (!authenticated || !userData) {
                     throw new Error('Usuario o contraseña incorrectos.');
                 }
+
+                hydrateDynamicStores();
 
                 currentUser = { ...userData, authHash: passHash };
 
@@ -4897,20 +4955,52 @@
             const company = document.getElementById('modal-input-company').value.trim();
             const username = document.getElementById('modal-input-username').value.trim().toLowerCase();
             const password = document.getElementById('modal-input-password').value.trim();
-            const storeKey = document.getElementById('modal-select-store').value;
+            let storeKey = document.getElementById('modal-select-store').value;
             const canDispatch = document.getElementById('modal-check-dispatch').checked;
             const canAnalytics = document.getElementById('modal-check-analytics').checked;
             const canAutopublisher = document.getElementById('modal-check-autopublisher')?.checked;
+            const canInbox = document.getElementById('modal-check-inbox')?.checked;
 
             const modules = [];
             if (canDispatch) modules.push('dispatch');
             if (canAnalytics) modules.push('analytics');
             if (canAutopublisher) modules.push('autopublisher');
+            if (canInbox) modules.push('inbox');
 
             const btnSubmit = document.getElementById('modal-btn-submit');
             btnSubmit.disabled = true;
 
             try {
+                // Si eligió crear una tienda nueva dinámicamente, registrarla en STORES_CONFIG + Cloud State
+                if (storeKey === '__new__') {
+                    const rawSlug = (document.getElementById('modal-new-store-slug')?.value || company).trim();
+                    const slug = rawSlug.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_-]+/g, '').slice(0, 28);
+                    if (!slug) throw new Error('Indicá un ID / Slug válido para la nueva tienda.');
+                    const rawSheet = (document.getElementById('modal-new-store-sheet')?.value || '').trim();
+                    const sheetMatch = rawSheet.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+                    const sheetId = sheetMatch ? sheetMatch[1] : rawSheet;
+                    const gid = (document.getElementById('modal-new-store-gid')?.value || '0').trim() || '0';
+                    const marginPct = parseFloat(document.getElementById('modal-new-store-margin')?.value || '40');
+                    const webhookUrl = (document.getElementById('modal-new-store-webhook')?.value || '').trim();
+
+                    const newStoreObj = {
+                        name: company,
+                        sheetId: sheetId || '',
+                        gid: gid,
+                        sheetName: `Ventas ${company}`,
+                        sheetLabel: `Ventas ${company}`,
+                        icon: 'fa-store',
+                        defaultMargin: isNaN(marginPct) ? 0.40 : Math.min(0.95, Math.max(0.05, marginPct / 100)),
+                        webhookUrl: webhookUrl || ''
+                    };
+                    customStores[slug] = newStoreObj;
+                    STORES_CONFIG[slug] = newStoreObj;
+                    localStorage.setItem('croc_custom_stores', JSON.stringify(customStores));
+                    hydrateDynamicStores();
+                    await pushCloudAppState();
+                    storeKey = slug;
+                }
+
                 const passHash = sha256(password);
                 const { data, error } = await supabaseClient.rpc('portal_admin_save_user', {
                     p_admin_username: currentUser.username,
@@ -4928,7 +5018,7 @@
 
                 closeUserModal();
                 loadAdminUsersList();
-                alert(`¡Cuenta creada con éxito para ${company}! Ya puede ingresar con usuario '${username}'.`);
+                alert(`¡Cuenta y tienda creadas con éxito para ${company}! Ya puede ingresar a app.crocscale.com con usuario '${username}'.`);
             } catch (err) {
                 alert('Error al crear usuario: ' + err.message);
             } finally {
