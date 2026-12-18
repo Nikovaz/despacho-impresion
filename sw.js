@@ -1,5 +1,5 @@
 // Service Worker para CrocScale App
-const CACHE_NAME = 'crocscale-v37-dynamic-clients-auth';
+const CACHE_NAME = 'crocscale-v40-zipnova-label-1click';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

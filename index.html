@@ -263,6 +263,9 @@
                 <button onclick="openManualOrderModal()" class="px-3.5 sm:px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-indigo-900/30 transition">
                     <i class="fa-solid fa-plus-circle"></i> Cargar Pedido Manual
                 </button>
+                <button onclick="openZipnovaLabelModal()" class="px-3.5 sm:px-4 py-2 bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-cyan-900/30 transition" title="Crear etiqueta de correo en Zipnova (1 clic) y enviarla por Telegram">
+                    <i class="fa-solid fa-tag"></i> Etiqueta Zipnova
+                </button>
                 <button onclick="fetchDispatchOrders()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-xl font-medium text-xs sm:text-sm flex items-center gap-2 border border-slate-800 transition">
                     <i class="fa-solid fa-rotate" id="refresh-icon-dispatch"></i> Sincronizar
                 </button>
@@ -6973,7 +6976,10 @@
                                     </a>`;
                                 }
                                 const isInterior = /oca|urbano|sucursal|interior|\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || ''));
-                                return `<button onclick="sendOrderToWebEnvioPack('${order.id}', this)" class="px-3 py-2 ${isInterior ? 'bg-cyan-500/25 hover:bg-cyan-500/40 text-cyan-200 border-cyan-400/50' : 'bg-slate-800/80 hover:bg-cyan-600/25 text-cyan-300/80 border-slate-700'} rounded-xl text-xs font-bold flex items-center gap-1.5 transition border" title="Crear pedido PAGADO en tiendannn.com + Zipnova y obtener Ticket Térmico">
+                                return `<button onclick="openZipnovaLabelModal('${order.id}')" class="px-3 py-2 ${isInterior ? 'bg-teal-500/25 hover:bg-teal-500/40 text-teal-200 border-teal-400/50' : 'bg-slate-800/80 hover:bg-teal-600/25 text-teal-300/80 border-slate-700'} rounded-xl text-xs font-bold flex items-center gap-1.5 transition border" title="Crear etiqueta PDF en Zipnova directo (1 clic) y mandarla a Telegram">
+                                    <i class="fa-solid fa-tag"></i> Etiqueta Zipnova
+                                </button>
+                                <button onclick="sendOrderToWebEnvioPack('${order.id}', this)" class="px-3 py-2 ${isInterior ? 'bg-cyan-500/25 hover:bg-cyan-500/40 text-cyan-200 border-cyan-400/50' : 'bg-slate-800/80 hover:bg-cyan-600/25 text-cyan-300/80 border-slate-700'} rounded-xl text-xs font-bold flex items-center gap-1.5 transition border" title="Crear pedido PAGADO en tiendannn.com + Zipnova y obtener Ticket Térmico">
                                     <i class="fa-solid fa-box-open"></i> Web + Zipnova
                                 </button>`;
                             })()}
@@ -15438,5 +15444,268 @@
         </div>
     </div>
 
+    <!-- MODAL GENERADOR ETIQUETA ZIPNOVA 1-CLIC -->
+    <div id="zipnova-label-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="w-full max-w-xl bg-slate-900 border border-cyan-500/40 rounded-2xl shadow-2xl overflow-hidden my-auto">
+            <div class="px-5 py-4 bg-gradient-to-r from-cyan-950/90 to-slate-900 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
+                        <i class="fa-solid fa-tag"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-bold text-white text-base">Etiqueta Zipnova 1-Clic</h3>
+                        <p class="text-xs text-slate-400">Cotizá, creá el envío y recibí la etiqueta PDF al toque aquí y en Telegram</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeZipnovaLabelModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="zn-ext-id" value="">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre completo *</label>
+                        <input id="zn-nombre" type="text" placeholder="Ej: Juan Pérez" class="w-full bg-slate-950 text-white text-xs rounded-xl p-2.5 border border-slate-800 focus:border-cyan-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">DNI *</label>
+                        <input id="zn-dni" type="text" placeholder="Ej: 35123456" class="w-full bg-slate-950 text-white text-xs rounded-xl p-2.5 border border-slate-800 focus:border-cyan-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Teléfono</label>
+                        <input id="zn-tel" type="text" placeholder="1155554444" class="w-full bg-slate-950 text-white text-xs rounded-xl p-2.5 border border-slate-800 focus:border-cyan-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Código Postal (4 díg.) *</label>
+                        <input id="zn-cp" type="text" maxlength="4" placeholder="Ej: 5000" class="w-full bg-slate-950 text-white text-xs rounded-xl p-2.5 border border-cyan-500/40 focus:border-cyan-400 focus:outline-none font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Localidad</label>
+                        <input id="zn-city" type="text" placeholder="Ej: Córdoba" class="w-full bg-slate-950 text-white text-xs rounded-xl p-2.5 border border-slate-800 focus:border-cyan-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Calle y altura (para domicilio)</label>
+                        <input id="zn-dir" type="text" placeholder="Ej: Av. Colón 1234" class="w-full bg-slate-950 text-white text-xs rounded-xl p-2.5 border border-slate-800 focus:border-cyan-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Valor declarado ($)</label>
+                        <input id="zn-val" type="number" value="56999" class="w-full bg-slate-950 text-white text-xs rounded-xl p-2.5 border border-slate-800 focus:border-cyan-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Contenido del paquete</label>
+                    <input id="zn-desc" type="text" value="Pack Boxers Bross London" class="w-full bg-slate-950 text-white text-xs rounded-xl p-2.5 border border-slate-800 focus:border-cyan-500 focus:outline-none">
+                </div>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" id="btn-zn-quote" onclick="quoteZipnovaModal()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 rounded-xl text-xs font-bold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-magnifying-glass-dollar"></i> 1. Cotizar Opciones Zipnova
+                    </button>
+                    <span id="zn-quote-status" class="text-xs text-slate-400"></span>
+                </div>
+
+                <div id="zn-options-box" class="hidden space-y-2">
+                    <label class="block text-xs font-semibold text-cyan-300">Elegí correo y modalidad (Sucursal / Domicilio):</label>
+                    <select id="zn-option-select" class="w-full bg-slate-950 text-white text-xs rounded-xl p-3 border border-cyan-500/50 focus:outline-none"></select>
+                </div>
+
+                <div id="zn-result-box" class="hidden p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-xs text-emerald-100 space-y-2"></div>
+
+                <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeZipnovaLabelModal()" class="px-4 py-2.5 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold transition">
+                        Cerrar
+                    </button>
+                    <button type="button" id="btn-zn-create" onclick="createZipnovaLabel()" disabled class="px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 rounded-xl text-xs font-extrabold shadow-lg transition flex items-center gap-2">
+                        <i class="fa-solid fa-print"></i> 2. Crear Etiqueta + Mandar Telegram
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let znQuotedOptions = [];
+        let znLastPdfBase64 = '';
+        let znLastPdfName = 'Etiqueta_Zipnova.pdf';
+
+        function openZipnovaLabelModal(orderId) {
+            const modal = document.getElementById('zipnova-label-modal');
+            if (!modal) return;
+            znQuotedOptions = [];
+            znLastPdfBase64 = '';
+            document.getElementById('zn-options-box').classList.add('hidden');
+            document.getElementById('zn-result-box').classList.add('hidden');
+            document.getElementById('zn-quote-status').textContent = '';
+            document.getElementById('btn-zn-create').disabled = true;
+
+            if (orderId) {
+                const order = (dispatchOrders || []).find(o => o.id === orderId);
+                if (order) {
+                    const dir = String(order.direccion || '');
+                    const env = String(order.costo_envio || '');
+                    const det = String(order.detalles || 'Pack Boxers Bross London');
+                    const cpM = (dir + ' ' + env).match(/\b(\d{4})\b/);
+                    const dniM = (dir + ' ' + det).match(/dni[:\s]*(\d{7,9})/i);
+                    const totalNum = parseInt(String(order.total || '56999').replace(/\D/g, ''), 10) || 56999;
+                    document.getElementById('zn-ext-id').value = 'CRM-' + order.id;
+                    document.getElementById('zn-nombre').value = order.cliente_nombre || '';
+                    document.getElementById('zn-dni').value = dniM ? dniM[1] : '';
+                    document.getElementById('zn-tel').value = order.celular || '';
+                    document.getElementById('zn-cp').value = cpM ? cpM[1] : '';
+                    document.getElementById('zn-city').value = '';
+                    document.getElementById('zn-dir').value = dir;
+                    document.getElementById('zn-val').value = totalNum;
+                    document.getElementById('zn-desc').value = det.slice(0, 75);
+                }
+            } else {
+                document.getElementById('zn-ext-id').value = 'REENVIO-' + Date.now();
+                document.getElementById('zn-nombre').value = '';
+                document.getElementById('zn-dni').value = '';
+                document.getElementById('zn-tel').value = '';
+                document.getElementById('zn-cp').value = '';
+                document.getElementById('zn-city').value = '';
+                document.getElementById('zn-dir').value = '';
+                document.getElementById('zn-val').value = '56999';
+                document.getElementById('zn-desc').value = 'Pack Boxers Bross London';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (document.getElementById('zn-cp').value.length === 4) {
+                quoteZipnovaModal();
+            }
+        }
+
+        function closeZipnovaLabelModal() {
+            const modal = document.getElementById('zipnova-label-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function quoteZipnovaModal() {
+            const cp = (document.getElementById('zn-cp').value || '').replace(/\D/g, '');
+            if (cp.length < 4) { alert('Ingresá el Código Postal de 4 dígitos para cotizar.'); return; }
+            const btn = document.getElementById('btn-zn-quote');
+            const st = document.getElementById('zn-quote-status');
+            btn.disabled = true;
+            st.textContent = 'Cotizando en Zipnova...';
+            try {
+                const res = await fetch('https://n8n.totodrilo.cloud/webhook/nnn-zipnova-etiqueta', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'quote',
+                        cp,
+                        city: (document.getElementById('zn-city').value || '').trim(),
+                        declared_value: document.getElementById('zn-val').value || 56999,
+                        description: document.getElementById('zn-desc').value || 'Pack Boxers Bross London'
+                    })
+                });
+                const data = await res.json();
+                if (!data || !data.ok || !Array.isArray(data.options) || data.options.length === 0) {
+                    st.textContent = '❌ ' + (data?.error || 'Sin opciones disponibles para ese CP.');
+                    return;
+                }
+                znQuotedOptions = data.options;
+                if (!document.getElementById('zn-city').value && data.city) {
+                    document.getElementById('zn-city').value = data.city;
+                }
+                const sel = document.getElementById('zn-option-select');
+                sel.innerHTML = znQuotedOptions.map((o, idx) => `<option value="${idx}">${o.label}</option>`).join('');
+                document.getElementById('zn-options-box').classList.remove('hidden');
+                document.getElementById('btn-zn-create').disabled = false;
+                st.textContent = `✅ ${znQuotedOptions.length} opciones encontradas (${data.state}).`;
+            } catch (err) {
+                st.textContent = '❌ Error de red: ' + err.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function downloadZnPdf() {
+            if (!znLastPdfBase64) return;
+            const binStr = atob(znLastPdfBase64);
+            const bytes = new Uint8Array(binStr.length);
+            for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+            const blob = new Blob([bytes], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = znLastPdfName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.open(url, '_blank');
+        }
+
+        async function createZipnovaLabel() {
+            const idx = parseInt(document.getElementById('zn-option-select').value, 10);
+            const opt = znQuotedOptions[idx];
+            if (!opt) { alert('Primero cotizá y elegí una opción de envío.'); return; }
+            const nombre = (document.getElementById('zn-nombre').value || '').trim();
+            const cp = (document.getElementById('zn-cp').value || '').replace(/\D/g, '');
+            if (!nombre || cp.length < 4) { alert('Completá Nombre y Código Postal.'); return; }
+            if (!confirm(`¿Crear envío y etiqueta PDF en Zipnova?\n\n• Cliente: ${nombre}\n• Opción: ${opt.label}`)) return;
+
+            const btn = document.getElementById('btn-zn-create');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creando etiqueta...';
+            try {
+                const res = await fetch('https://n8n.totodrilo.cloud/webhook/nnn-zipnova-etiqueta', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'create',
+                        external_id: document.getElementById('zn-ext-id').value || ('NNN-' + Date.now()),
+                        nombre,
+                        dni: (document.getElementById('zn-dni').value || '').trim(),
+                        telefono: (document.getElementById('zn-tel').value || '').trim(),
+                        cp,
+                        city: (document.getElementById('zn-city').value || '').trim(),
+                        direccion: (document.getElementById('zn-dir').value || '').trim(),
+                        declared_value: document.getElementById('zn-val').value || 56999,
+                        description: (document.getElementById('zn-desc').value || 'Pack Boxers Bross London').trim(),
+                        carrier_id: opt.carrier_id,
+                        carrier_name: opt.carrier_name,
+                        service_type: opt.service_type,
+                        logistic_type: opt.logistic_type,
+                        point_id: opt.point_id || 0,
+                        point_desc: opt.point_desc || '',
+                        price: opt.price || 0
+                    })
+                });
+                const data = await res.json();
+                if (!data || !data.ok) {
+                    alert('❌ Error creando etiqueta en Zipnova:\n' + (data?.error || JSON.stringify(data)));
+                    return;
+                }
+                znLastPdfBase64 = data.label_pdf_base64 || '';
+                znLastPdfName = data.file_name || `Etiqueta_Zipnova_${data.shipment_id}.pdf`;
+                const box = document.getElementById('zn-result-box');
+                box.innerHTML = `
+                    <div class="font-bold text-emerald-300 text-sm">✅ ¡Envío Zipnova #${data.shipment_id} creado y enviado a Telegram!</div>
+                    <div>• <b>Correo:</b> ${data.carrier_name} · <b>Tracking:</b> <code>${data.tracking}</code></div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        ${znLastPdfBase64 ? `<button type="button" onclick="downloadZnPdf()" class="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg font-extrabold"><i class="fa-solid fa-file-pdf"></i> Descargar Etiqueta PDF</button>` : `<span class="text-amber-300">⚠️ PDF procesándose en Zipnova (estado: ${data.status})</span>`}
+                        <a href="${data.panel_url}" target="_blank" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg font-bold border border-cyan-500/40"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ver en Zipnova</a>
+                    </div>
+                `;
+                box.classList.remove('hidden');
+                if (znLastPdfBase64) downloadZnPdf();
+            } catch (err) {
+                alert('❌ Error de conexión: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        }
+    </script>
 </body>
 </html>
