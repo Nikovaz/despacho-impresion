@@ -3468,42 +3468,361 @@
         }
 
         function matchDeliveryCadeteCost(direccion, costoEnvio) {
-            const dClean = String(direccion || '').toLowerCase();
-            const envClean = String(costoEnvio || '').toLowerCase();
-            
+            const normalizeZoneText = (txt) => String(txt || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9.\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            const dClean = normalizeZoneText(direccion);
+            const envClean = normalizeZoneText(costoEnvio);
+            const padD = ' ' + dClean + ' ';
+
             // Punto de encuentro o retiro presencial ($0)
             if (
-                envClean.includes('retiro') || envClean.includes('retira') || envClean.includes('deposito') || envClean.includes('depósito') || envClean.includes('encuentro') || envClean.includes('punto') ||
-                dClean.includes('retiro') || dClean.includes('retira') || dClean.includes('deposito') || dClean.includes('depósito') || dClean.includes('encuentro') || dClean.includes('punto') || dClean.includes('jean jaures') || dClean.includes('personalmente')
+                /\b(retiro|retira|deposito|encuentro|punto|jean jaures|personalmente)\b/.test(envClean) ||
+                /\b(retiro|retira|deposito|encuentro|punto|jean jaures|personalmente)\b/.test(dClean)
             ) {
-                return { cost: 0, zone: 'Punto de Encuentro / Retiro ($0)' };
+                return { cost: 0, zone: 'Punto de Encuentro / Retiro ($0)', matched: true };
             }
 
-            // 3er Cordón ($9000)
-            const c3 = ['general rodriguez', 'gral.rodriguez', 'gral rodriguez', 'gral. rodriguez', 'rodriguez', 'pilar', 'del viso', 'fatima', 'fátima', 'la lonja', 'manzone', 'villa astolfi', 'villa rosa', 'zelaya', 'city bell', 'gonnet', 'villa elisa', 'villa elvira', 'tolosa', 'los hornos', 'ensenada', 'berisso', 'la plata', 'guernica', 'san vicente', 'cañuelas', 'marcos paz', 'escobar', 'maschwitz', 'garin', 'garín'];
-            for (const kw of c3) {
-                if (dClean.includes(kw)) return { cost: 9000, zone: '3er Cordón ($9.000)' };
+            // Tabla oficial sincronizada 100% con Google Sheets 'Logistica' (234 filas)
+            // Ordenada de frase más larga a más corta para evitar colisiones (ej: 'dique lujan' antes de 'lujan', 'villa la florida' antes de 'florida')
+            const LOGISTICA_ZONES = [
+                ["barrio parque presidente figueroa alcorta", 5200, "1er Cordón ($5.200)"],
+                ["ciudad jardin lomas del palomar", 5200, "1er Cordón ($5.200)"],
+                ["estanislao severo zeballos", 6300, "2do Cordón ($6.300)"],
+                ["gobernador julio a costa", 6300, "2do Cordón ($6.300)"],
+                ["gobernadorjulio a. costa", 6300, "2do Cordón ($6.300)"],
+                ["ingeniero pablo nogues", 6300, "2do Cordón ($6.300)"],
+                ["gregorio de laferrere", 6300, "2do Cordón ($6.300)"],
+                ["ingeniero juan allan", 6300, "2do Cordón ($6.300)"],
+                ["remedios de escalada", 5200, "1er Cordón ($5.200)"],
+                ["san antonio de padua", 6300, "2do Cordón ($6.300)"],
+                ["san francisco solano", 6300, "2do Cordón ($6.300)"],
+                ["malvinas argentinas", 6300, "2do Cordón ($6.300)"],
+                ["villa general mitre", 4000, "CABA ($4.000)"],
+                ["esteban echeverria", 6300, "2do Cordón ($6.300)"],
+                ["malvinas argentina", 6300, "2do Cordón ($6.300)"],
+                ["ministro rivadavia", 6300, "2do Cordón ($6.300)"],
+                ["parque san antonio", 5200, "1er Cordón ($5.200)"],
+                ["barrio la carcova", 5200, "1er Cordón ($5.200)"],
+                ["carlos spegazzini", 6300, "2do Cordón ($6.300)"],
+                ["francisco alvarez", 6300, "2do Cordón ($6.300)"],
+                ["general rodriguez", 9000, "3er Cordón ($9.000)"],
+                ["lomas del mirador", 6300, "2do Cordón ($6.300)"],
+                ["lomas del palomar", 5200, "1er Cordón ($5.200)"],
+                ["parque san martin", 6300, "2do Cordón ($6.300)"],
+                ["rincon de milberg", 6300, "2do Cordón ($6.300)"],
+                ["san juan bautista", 6300, "2do Cordón ($6.300)"],
+                ["troncos del talar", 6300, "2do Cordón ($6.300)"],
+                ["william c. morris", 5200, "1er Cordón ($5.200)"],
+                ["belen de escobar", 9000, "3er Cordón ($9.000)"],
+                ["boulogne sur mer", 5200, "1er Cordón ($5.200)"],
+                ["florencio varela", 6300, "2do Cordón ($6.300)"],
+                ["francisco solano", 6300, "2do Cordón ($6.300)"],
+                ["ing pablo nogues", 6300, "2do Cordón ($6.300)"],
+                ["jose leon suarez", 5200, "1er Cordón ($5.200)"],
+                ["maquinista savio", 9000, "3er Cordón ($9.000)"],
+                ["parque chacabuco", 4000, "CABA ($4.000)"],
+                ["parque patricios", 4000, "CABA ($4.000)"],
+                ["presidente peron", 9000, "3er Cordón ($9.000)"],
+                ["villa centenario", 5200, "1er Cordón ($5.200)"],
+                ["villa del parque", 4000, "CABA ($4.000)"],
+                ["villa la florida", 6300, "2do Cordón ($6.300)"],
+                ["villa pueyrredon", 4000, "CABA ($4.000)"],
+                ["villa santa rita", 4000, "CABA ($4.000)"],
+                ["villa santa rosa", 6300, "2do Cordón ($6.300)"],
+                ["almirante brown", 6300, "2do Cordón ($6.300)"],
+                ["capital federal", 4000, "CABA ($4.000)"],
+                ["general pacheco", 6300, "2do Cordón ($6.300)"],
+                ["gral. rodriguez", 9000, "3er Cordón ($9.000)"],
+                ["ingeniero budge", 5200, "1er Cordón ($5.200)"],
+                ["isidro casanova", 6300, "2do Cordón ($6.300)"],
+                ["jose ingenieros", 5200, "1er Cordón ($5.200)"],
+                ["lomas de zamora", 5200, "1er Cordón ($5.200)"],
+                ["martin coronado", 5200, "1er Cordón ($5.200)"],
+                ["parque patricio", 4000, "CABA ($4.000)"],
+                ["rafael castillo", 6300, "2do Cordón ($6.300)"],
+                ["tres de febrero", 5200, "1er Cordón ($5.200)"],
+                ["valentin alsina", 5200, "1er Cordón ($5.200)"],
+                ["velez sarsfield", 4000, "CABA ($4.000)"],
+                ["villa albertina", 5200, "1er Cordón ($5.200)"],
+                ["villa luzuriaga", 6300, "2do Cordón ($6.300)"],
+                ["villa riachuelo", 4000, "CABA ($4.000)"],
+                ["villa sarmiento", 5200, "1er Cordón ($5.200)"],
+                ["virrey del pino", 6300, "2do Cordón ($6.300)"],
+                ["gonzalez catan", 6300, "2do Cordón ($6.300)"],
+                ["gral rodriguez", 9000, "3er Cordón ($9.000)"],
+                ["gral.rodriguez", 9000, "3er Cordón ($9.000)"],
+                ["ing juan allan", 6300, "2do Cordón ($6.300)"],
+                ["julio a. costa", 6300, "2do Cordón ($6.300)"],
+                ["los polvorines", 6300, "2do Cordón ($6.300)"],
+                ["mariano acosta", 6300, "2do Cordón ($6.300)"],
+                ["monte chingolo", 5200, "1er Cordón ($5.200)"],
+                ["nueve de abril", 6300, "2do Cordón ($6.300)"],
+                ["rafael calzada", 6300, "2do Cordón ($6.300)"],
+                ["santos lugares", 5200, "1er Cordón ($5.200)"],
+                ["tristan suarez", 6300, "2do Cordón ($6.300)"],
+                ["villa dominico", 5200, "1er Cordón ($5.200)"],
+                ["villa martelli", 5200, "1er Cordón ($5.200)"],
+                ["villa san luis", 6300, "2do Cordón ($6.300)"],
+                ["villa vatteone", 6300, "2do Cordón ($6.300)"],
+                ["campo de mayo", 6300, "2do Cordón ($6.300)"],
+                ["ciudad jardin", 5200, "1er Cordón ($5.200)"],
+                ["el libertador", 5200, "1er Cordón ($5.200)"],
+                ["florida oeste", 5200, "1er Cordón ($5.200)"],
+                ["nueva pompeya", 4000, "CABA ($4.000)"],
+                ["pablo podesta", 5200, "1er Cordón ($5.200)"],
+                ["parque leloir", 5200, "1er Cordón ($5.200)"],
+                ["puerto madero", 4000, "CABA ($4.000)"],
+                ["ricardo rojas", 6300, "2do Cordón ($6.300)"],
+                ["san cristobal", 4000, "CABA ($4.000)"],
+                ["vicente lopez", 5200, "1er Cordón ($5.200)"],
+                ["villa adelina", 5200, "1er Cordón ($5.200)"],
+                ["villa astolfi", 9000, "3er Cordón ($9.000)"],
+                ["villa de mayo", 6300, "2do Cordón ($6.300)"],
+                ["villa fiorito", 5200, "1er Cordón ($5.200)"],
+                ["villa ortuzar", 4000, "CABA ($4.000)"],
+                ["villa soldati", 4000, "CABA ($4.000)"],
+                ["villa udaondo", 5200, "1er Cordón ($5.200)"],
+                ["villa urquiza", 4000, "CABA ($4.000)"],
+                ["2 de febrero", 5200, "1er Cordón ($5.200)"],
+                ["billinghurst", 5200, "1er Cordón ($5.200)"],
+                ["ciudad evita", 6300, "2do Cordón ($6.300)"],
+                ["constitucion", 4000, "CABA ($4.000)"],
+                ["don torcuato", 6300, "2do Cordón ($6.300)"],
+                ["la esperanza", 5200, "1er Cordón ($5.200)"],
+                ["loma hermosa", 5200, "1er Cordón ($5.200)"],
+                ["luis guillon", 6300, "2do Cordón ($6.300)"],
+                ["merlo centro", 6300, "2do Cordón ($6.300)"],
+                ["monte castro", 4000, "CABA ($4.000)"],
+                ["monte grande", 6300, "2do Cordón ($6.300)"],
+                ["pablo nogues", 6300, "2do Cordón ($6.300)"],
+                ["paso del rey", 6300, "2do Cordón ($6.300)"],
+                ["san fernando", 5200, "1er Cordón ($5.200)"],
+                ["villa celina", 6300, "2do Cordón ($6.300)"],
+                ["villa crespo", 4000, "CABA ($4.000)"],
+                ["villa devoto", 4000, "CABA ($4.000)"],
+                ["villa elvira", 9000, "3er Cordón ($9.000)"],
+                ["villa lugano", 4000, "CABA ($4.000)"],
+                ["bella vista", 6300, "2do Cordón ($6.300)"],
+                ["berazategui", 6300, "2do Cordón ($6.300)"],
+                ["dique lujan", 6300, "2do Cordón ($6.300)"],
+                ["grand bourg", 6300, "2do Cordón ($6.300)"],
+                ["jose c. paz", 6300, "2do Cordón ($6.300)"],
+                ["jose marmol", 6300, "2do Cordón ($6.300)"],
+                ["la paternal", 4000, "CABA ($4.000)"],
+                ["lanus oeste", 5200, "1er Cordón ($5.200)"],
+                ["longachamps", 6300, "2do Cordón ($6.300)"],
+                ["microcentro", 4000, "CABA ($4.000)"],
+                ["ramos mejia", 5200, "1er Cordón ($5.200)"],
+                ["san nicolas", 4000, "CABA ($4.000)"],
+                ["san vicente", 9000, "3er Cordón ($9.000)"],
+                ["tortuguitas", 6300, "2do Cordón ($6.300)"],
+                ["villa ariza", 5200, "1er Cordón ($5.200)"],
+                ["villa bosch", 5200, "1er Cordón ($5.200)"],
+                ["villa brown", 6300, "2do Cordón ($6.300)"],
+                ["villa elisa", 9000, "3er Cordón ($9.000)"],
+                ["villa lynch", 5200, "1er Cordón ($5.200)"],
+                ["villa maipu", 5200, "1er Cordón ($5.200)"],
+                ["villa nueva", 9000, "3er Cordón ($9.000)"],
+                ["villa raffo", 5200, "1er Cordón ($5.200)"],
+                ["villa tesei", 5200, "1er Cordón ($5.200)"],
+                ["aldo bonzi", 6300, "2do Cordón ($6.300)"],
+                ["avellaneda", 5200, "1er Cordón ($5.200)"],
+                ["carapachay", 5200, "1er Cordón ($5.200)"],
+                ["colegiales", 4000, "CABA ($4.000)"],
+                ["don orione", 6300, "2do Cordón ($6.300)"],
+                ["el palomar", 5200, "1er Cordón ($5.200)"],
+                ["hurlingham", 5200, "1er Cordón ($5.200)"],
+                ["ituizaingo", 5200, "1er Cordón ($5.200)"],
+                ["jose c paz", 6300, "2do Cordón ($6.300)"],
+                ["juan allan", 6300, "2do Cordón ($6.300)"],
+                ["la capilla", 6300, "2do Cordón ($6.300)"],
+                ["la colonia", 6300, "2do Cordón ($6.300)"],
+                ["la pradera", 9000, "3er Cordón ($9.000)"],
+                ["la tablada", 6300, "2do Cordón ($6.300)"],
+                ["lanus este", 5200, "1er Cordón ($5.200)"],
+                ["longchamps", 6300, "2do Cordón ($6.300)"],
+                ["los hornos", 9000, "3er Cordón ($9.000)"],
+                ["marcos paz", 9000, "3er Cordón ($9.000)"],
+                ["pontevedra", 6300, "2do Cordón ($6.300)"],
+                ["saenz pena", 5200, "1er Cordón ($5.200)"],
+                ["san andres", 5200, "1er Cordón ($5.200)"],
+                ["san isidro", 5200, "1er Cordón ($5.200)"],
+                ["san martin", 5200, "1er Cordón ($5.200)"],
+                ["san miguel", 6300, "2do Cordón ($6.300)"],
+                ["santa rita", 4000, "CABA ($4.000)"],
+                ["spegazzini", 6300, "2do Cordón ($6.300)"],
+                ["tribunales", 4000, "CABA ($4.000)"],
+                ["villa luro", 4000, "CABA ($4.000)"],
+                ["villa real", 4000, "CABA ($4.000)"],
+                ["villa rosa", 9000, "3er Cordón ($9.000)"],
+                ["agronomia", 4000, "CABA ($4.000)"],
+                ["ballester", 5200, "1er Cordón ($5.200)"],
+                ["benavidez", 6300, "2do Cordón ($6.300)"],
+                ["caballito", 4000, "CABA ($4.000)"],
+                ["chacabuco", 4000, "CABA ($4.000)"],
+                ["chacarita", 4000, "CABA ($4.000)"],
+                ["city bell", 9000, "3er Cordón ($9.000)"],
+                ["ciudadela", 5200, "1er Cordón ($5.200)"],
+                ["crucecita", 5200, "1er Cordón ($5.200)"],
+                ["cuartel v", 6300, "2do Cordón ($6.300)"],
+                ["don bosco", 6300, "2do Cordón ($6.300)"],
+                ["el jaguel", 6300, "2do Cordón ($6.300)"],
+                ["el trebol", 6300, "2do Cordón ($6.300)"],
+                ["ituzaingo", 5200, "1er Cordón ($5.200)"],
+                ["la lucila", 5200, "1er Cordón ($5.200)"],
+                ["laferrere", 6300, "2do Cordón ($6.300)"],
+                ["llavallol", 5200, "1er Cordón ($5.200)"],
+                ["luzuriaga", 6300, "2do Cordón ($6.300)"],
+                ["maschwitz", 9000, "3er Cordón ($9.000)"],
+                ["mataderos", 4000, "CABA ($4.000)"],
+                ["monserrat", 4000, "CABA ($4.000)"],
+                ["patricios", 4000, "CABA ($4.000)"],
+                ["san justo", 5200, "1er Cordón ($5.200)"],
+                ["san telmo", 4000, "CABA ($4.000)"],
+                ["temperley", 5200, "1er Cordón ($5.200)"],
+                ["urlingham", 5200, "1er Cordón ($5.200)"],
+                ["acassuso", 5200, "1er Cordón ($5.200)"],
+                ["banfield", 5200, "1er Cordón ($5.200)"],
+                ["barracas", 4000, "CABA ($4.000)"],
+                ["belgrano", 4000, "CABA ($4.000)"],
+                ["canuelas", 9000, "3er Cordón ($9.000)"],
+                ["casanova", 6300, "2do Cordón ($6.300)"],
+                ["castelar", 5200, "1er Cordón ($5.200)"],
+                ["castillo", 6300, "2do Cordón ($6.300)"],
+                ["churruca", 5200, "1er Cordón ($5.200)"],
+                ["claypole", 6300, "2do Cordón ($6.300)"],
+                ["coronado", 5200, "1er Cordón ($5.200)"],
+                ["del viso", 9000, "3er Cordón ($9.000)"],
+                ["dock sud", 5200, "1er Cordón ($5.200)"],
+                ["el talar", 6300, "2do Cordón ($6.300)"],
+                ["ensenada", 9000, "3er Cordón ($9.000)"],
+                ["ezpeleta", 6300, "2do Cordón ($6.300)"],
+                ["floresta", 4000, "CABA ($4.000)"],
+                ["guernica", 9000, "3er Cordón ($9.000)"],
+                ["la lonja", 9000, "3er Cordón ($9.000)"],
+                ["la plata", 9000, "3er Cordón ($9.000)"],
+                ["la union", 6300, "2do Cordón ($6.300)"],
+                ["libertad", 6300, "2do Cordón ($6.300)"],
+                ["martelli", 5200, "1er Cordón ($5.200)"],
+                ["martinez", 5200, "1er Cordón ($5.200)"],
+                ["matadero", 4000, "CABA ($4.000)"],
+                ["nordelta", 6300, "2do Cordón ($6.300)"],
+                ["paternal", 4000, "CABA ($4.000)"],
+                ["platanos", 6300, "2do Cordón ($6.300)"],
+                ["ranelagh", 6300, "2do Cordón ($6.300)"],
+                ["recoleta", 4000, "CABA ($4.000)"],
+                ["saavedra", 4000, "CABA ($4.000)"],
+                ["tapiales", 6300, "2do Cordón ($6.300)"],
+                ["victoria", 5200, "1er Cordón ($5.200)"],
+                ["virreyes", 5200, "1er Cordón ($5.200)"],
+                ["adrogue", 6300, "2do Cordón ($6.300)"],
+                ["almagro", 4000, "CABA ($4.000)"],
+                ["berisso", 9000, "3er Cordón ($9.000)"],
+                ["bosques", 6300, "2do Cordón ($6.300)"],
+                ["burzaco", 6300, "2do Cordón ($6.300)"],
+                ["calzada", 6300, "2do Cordón ($6.300)"],
+                ["campana", 9000, "3er Cordón ($9.000)"],
+                ["canning", 6300, "2do Cordón ($6.300)"],
+                ["capital", 4000, "CABA ($4.000)"],
+                ["caseros", 5200, "1er Cordón ($5.200)"],
+                ["coghlan", 4000, "CABA ($4.000)"],
+                ["escobar", 9000, "3er Cordón ($9.000)"],
+                ["florida", 5200, "1er Cordón ($5.200)"],
+                ["guillon", 6300, "2do Cordón ($6.300)"],
+                ["la boca", 4000, "CABA ($4.000)"],
+                ["la reja", 6300, "2do Cordón ($6.300)"],
+                ["liniers", 4000, "CABA ($4.000)"],
+                ["manzone", 9000, "3er Cordón ($9.000)"],
+                ["pacheco", 6300, "2do Cordón ($6.300)"],
+                ["palermo", 4000, "CABA ($4.000)"],
+                ["palomar", 5200, "1er Cordón ($5.200)"],
+                ["pineyro", 5200, "1er Cordón ($5.200)"],
+                ["pompeya", 4000, "CABA ($4.000)"],
+                ["quilmes", 6300, "2do Cordón ($6.300)"],
+                ["sarandi", 5200, "1er Cordón ($5.200)"],
+                ["soldati", 4000, "CABA ($4.000)"],
+                ["tablada", 6300, "2do Cordón ($6.300)"],
+                ["turdera", 5200, "1er Cordón ($5.200)"],
+                ["urquiza", 4000, "CABA ($4.000)"],
+                ["atucha", 9000, "3er Cordón ($9.000)"],
+                ["beccar", 5200, "1er Cordón ($5.200)"],
+                ["bernal", 6300, "2do Cordón ($6.300)"],
+                ["biocca", 9000, "3er Cordón ($9.000)"],
+                ["carupa", 5200, "1er Cordón ($5.200)"],
+                ["devoto", 4000, "CABA ($4.000)"],
+                ["ezeiza", 6300, "2do Cordón ($6.300)"],
+                ["fatima", 9000, "3er Cordón ($9.000)"],
+                ["flores", 4000, "CABA ($4.000)"],
+                ["gonnet", 9000, "3er Cordón ($9.000)"],
+                ["hudson", 6300, "2do Cordón ($6.300)"],
+                ["lugano", 4000, "CABA ($4.000)"],
+                ["marmol", 6300, "2do Cordón ($6.300)"],
+                ["matheu", 9000, "3er Cordón ($9.000)"],
+                ["moreno", 6300, "2do Cordón ($6.300)"],
+                ["olivos", 5200, "1er Cordón ($5.200)"],
+                ["retiro", 4000, "CABA ($4.000)"],
+                ["solano", 6300, "2do Cordón ($6.300)"],
+                ["tolosa", 9000, "3er Cordón ($9.000)"],
+                ["trujui", 6300, "2do Cordón ($6.300)"],
+                ["varela", 6300, "2do Cordón ($6.300)"],
+                ["zarate", 9000, "3er Cordón ($9.000)"],
+                ["zelaya", 9000, "3er Cordón ($9.000)"],
+                ["boedo", 4000, "CABA ($4.000)"],
+                ["bosch", 5200, "1er Cordón ($5.200)"],
+                ["catan", 6300, "2do Cordón ($6.300)"],
+                ["garin", 9000, "3er Cordón ($9.000)"],
+                ["gerli", 5200, "1er Cordón ($5.200)"],
+                ["haedo", 5200, "1er Cordón ($5.200)"],
+                ["lanus", 5200, "1er Cordón ($5.200)"],
+                ["lujan", 9000, "3er Cordón ($9.000)"],
+                ["lynch", 5200, "1er Cordón ($5.200)"],
+                ["merlo", 6300, "2do Cordón ($6.300)"],
+                ["monru", 5200, "1er Cordón ($5.200)"],
+                ["moron", 5200, "1er Cordón ($5.200)"],
+                ["munro", 5200, "1er Cordón ($5.200)"],
+                ["nunez", 4000, "CABA ($4.000)"],
+                ["padua", 6300, "2do Cordón ($6.300)"],
+                ["pilar", 9000, "3er Cordón ($9.000)"],
+                ["tigre", 6300, "2do Cordón ($6.300)"],
+                ["wilde", 5200, "1er Cordón ($5.200)"],
+                ["boca", 4000, "CABA ($4.000)"],
+                ["caba", 4000, "CABA ($4.000)"],
+                ["glew", 6300, "2do Cordón ($6.300)"],
+                ["lima", 9000, "3er Cordón ($9.000)"],
+                ["once", 4000, "CABA ($4.000)"]
+            ];
+
+            // Prioridad 1: Excepciones compuestas exactas (evita colisión ej: 'dique lujan' vs 'lujan', 'remedios de escalada' vs 'escalada', 'villa la florida' vs 'florida')
+            const SPECIFIC_OVERRIDES = [
+                ['remedios de escalada', 5200, '1er Cordón ($5.200)'],
+                ['dique lujan', 6300, '2do Cordón ($6.300)'],
+                ['villa la florida', 6300, '2do Cordón ($6.300)'],
+                ['san martin de los andes', 4000, 'AMBA ($4.000)']
+            ];
+            for (const [kw, cost, zone] of SPECIFIC_OVERRIDES) {
+                if (padD.includes(' ' + kw + ' ')) {
+                    if (kw === 'san martin de los andes') return { cost: 4000, zone: 'Interior (Correo)', matched: false };
+                    return { cost, zone, matched: true };
+                }
             }
 
-            // 2do Cordón ($6300)
-            const c2 = ['la tablada', 'tablada', 'isidro casanova', 'casanova', 'gregorio de laferrere', 'laferrere', 'gonzalez catan', 'gonzález catán', 'catan', 'catán', 'rafael castillo', 'castillo', 'lomas del mirador', 'ciudad evita', 'tapiales', 'aldo bonzi', 'villa luzuriaga', 'luzuriaga', 'virrey del pino', 'villa celina', 'adrogue', 'adrogué', 'burzaco', 'glew', 'claypole', 'don orione', 'jose marmol', 'josé mármol', 'marmol', 'longchamps', 'malvinas argentinas', 'ministro rivadavia', 'rafael calzada', 'calzada', 'san jose', 'san josé', 'solano', 'francisco solano', 'ranelagh', 'ezpeleta', 'bernal', 'quilmes', 'berazategui', 'florencio varela', 'varela', 'bosques', 'hudson', 'platanos', 'plátanos', 'san fernando', 'virreyes', 'victoria', 'tigre', 'rincon de milberg', 'don torcuato', 'general pacheco', 'pacheco', 'benavidez', 'benavídez', 'nordelta', 'merlo', 'padua', 'moreno', 'paso del rey', 'trujui', 'alvarez', 'san miguel', 'bella vista', 'muñiz', 'jose c paz', 'josé c. paz', 'morris', 'villa tesei', 'ituzaingo', 'ituzaingó', 'parque leloir', 'luis guillon', 'luis guillón', 'guillon', 'guillón', 'monte grande', 'ezeiza', 'spegazzini', 'esteban echeverria', 'esteban echeverría'];
-            for (const kw of c2) {
-                if (dClean.includes(kw)) return { cost: 6300, zone: '2do Cordón ($6.300)' };
+            // Prioridad 2: Buscar de Cordón más lejano a más cercano (3er -> 2do -> 1er -> CABA)
+            // para que calles comunes como 'San Martín 400, Luján' no ganen sobre la ciudad real 'Luján'
+            for (const tierCost of [9000, 6300, 5200, 4000]) {
+                for (const [kw, cost, zone] of LOGISTICA_ZONES) {
+                    if (cost === tierCost && padD.includes(' ' + kw + ' ')) {
+                        return { cost, zone, matched: true };
+                    }
+                }
             }
 
-            // 1er Cordón ($5200)
-            const c1 = ['hurlingham', 'urlingham', 'villa bosch', 'bosch', 'caseros', 'ciudadela', 'santos lugares', 'saenz peña', 'sáenz peña', 'jose ingenieros', 'josé ingenieros', 'pablo podesta', 'pablo podestá', 'villa raffo', 'churruca', 'ciudad jardin', 'ciudad jardín', 'lomas del palomar', 'el palomar', 'palomar', 'martin coronado', 'martín coronado', 'coronado', 'loma hermosa', 'el libertador', 'tres de febrero', 'lanus', 'lanús', 'remedios de escalada', 'escalada', 'gerli', 'valentin alsina', 'valentín alsina', 'monte chingolo', 'chingolo', 'avellaneda', 'dock sud', 'crucecita', 'sarandi', 'sarandí', 'wilde', 'piñeyro', 'san martin', 'san martín', 'billinghurst', 'villa lynch', 'lynch', 'villa ballester', 'ballester', 'san andres', 'san andrés', 'jose leon suarez', 'josé león suárez', 'villa maipu', 'villa maipú', 'vicente lopez', 'vicente lópez', 'olivos', 'florida', 'munro', 'villa martelli', 'martelli', 'carapachay', 'la lucila', 'san isidro', 'acassuso', 'martinez', 'martínez', 'boulogne', 'villa adelina', 'moron', 'morón', 'haedo', 'villa sarmiento', 'castelar', 'san justo', 'ramos mejia', 'ramos mejía', 'lomas de zamora', 'banfield', 'temperley'];
-            for (const kw of c1) {
-                if (dClean.includes(kw)) return { cost: 5200, zone: '1er Cordón ($5.200)' };
-            }
-
-            // CABA ($4000)
-            const caba = ['caba', 'capital federal', 'capital', 'microcentro', 'almagro', 'barracas', 'belgrano', 'boedo', 'caballito', 'devoto', 'flores', 'floresta', 'la boca', 'boca', 'liniers', 'lugano', 'mataderos', 'matadero', 'monserrat', 'monte castro', 'nuñez', 'núñez', 'once', 'palermo', 'parque chacabuco', 'chacabuco', 'parque patricios', 'patricios', 'paternal', 'la paternal', 'pompeya', 'nueva pompeya', 'puerto madero', 'recoleta', 'saavedra', 'san cristobal', 'san cristóbal', 'san nicolas', 'san nicolás', 'san telmo', 'tribunales', 'velez sarsfield', 'vélez sarsfield', 'versalles', 'villa crespo', 'villa del parque', 'villa devoto', 'villa general mitre', 'villa lugano', 'villa luro', 'villa ortuzar', 'villa ortúzar', 'villa pueyrredon', 'villa pueyrredón', 'villa real', 'villa riachuelo', 'villa santa rita', 'santa rita', 'villa soldati', 'soldati', 'villa urquiza', 'urquiza', 'agronomia', 'agronomía', 'chacarita', 'colegiales', 'coghlan', 'constitucion', 'constitución'];
-            for (const kw of caba) {
-                if (dClean.includes(kw)) return { cost: 4000, zone: 'CABA ($4.000)' };
-            }
-
-            return { cost: 4000, zone: 'AMBA ($4.000)' };
+            return { cost: 4000, zone: 'AMBA ($4.000)', matched: false };
         }
 
         let orderLosses = JSON.parse(localStorage.getItem('croc_order_losses') || '{}');
@@ -3550,16 +3869,21 @@
                 estimatedCost = Math.round(subtotal * 0.55);
             }
 
-            // 2. Costo Real Cadete / Moto (Tabla Logística + Soporte 2da Entrega / Punto de Encuentro)
-            let { cost: baseCadeteCost, zone: cadeteZone } = matchDeliveryCadeteCost(order.direccion, order.costo_envio);
-            let cadeteCost = baseCadeteCost;
+            // 2. Costo Real Cadete / Moto (Tabla Logística + Sincronizado con Rendición Moto + 2da Entrega / Retiro)
+            const matchedZone = matchDeliveryCadeteCost(order.direccion, order.costo_envio);
+            let cadeteCost = matchedZone.cost;
+            let cadeteZone = matchedZone.zone;
+            const rendicionOverride = (typeof cadeteOverrides === 'object' && cadeteOverrides[order.id]) ? cadeteOverrides[order.id] : null;
 
             if (order.tipoEntrega === 'punto_encuentro') {
                 cadeteCost = 0;
                 cadeteZone = 'Punto de Encuentro ($0)';
             } else if (order.customCadeteCost !== undefined && order.customCadeteCost !== '' && order.customCadeteCost !== null) {
                 cadeteCost = parseMonto(order.customCadeteCost);
-                cadeteZone = `Personalizado ($${cadeteCost.toLocaleString('es-AR')})`;
+                cadeteZone = `Real / Rendición ($${cadeteCost.toLocaleString('es-AR')})`;
+            } else if (rendicionOverride && rendicionOverride.cadeteCost !== undefined && rendicionOverride.cadeteCost !== null && rendicionOverride.cadeteCost !== '') {
+                cadeteCost = parseMonto(rendicionOverride.cadeteCost);
+                cadeteZone = `Rendición Moto ($${cadeteCost.toLocaleString('es-AR')})`;
             }
 
             // 2da Entrega / Reintento a cargo del negocio
@@ -3619,6 +3943,7 @@
                 estimatedCost,
                 cadeteCost,
                 cadeteZone,
+                isMotoZone: matchedZone.matched,
                 isSegundaEntrega,
                 netProfit,
                 profitMarginPct: parseFloat(profitMarginPct),
@@ -5223,19 +5548,27 @@
             const cleaned = val.trim();
             const isInt = /oca|urbano|sucursal|interior|\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || ''));
             const prevEd = editedOrders[orderId] || {};
+            const matchedForLabel = matchDeliveryCadeteCost(order.direccion, order.costo_envio);
+            const isTrueInterior = /oca|urbano|correo\s*argentino|sucursal|interior/i.test((order.direccion || '') + ' ' + (order.costo_envio || '')) || (!matchedForLabel.matched && isInt);
+            cadeteOverrides[orderId] = cadeteOverrides[orderId] || {};
             if (cleaned === '') {
                 delete prevEd.customCadeteCost;
+                delete cadeteOverrides[orderId].cadeteCost;
             } else {
-                prevEd.customCadeteCost = parseMonto(cleaned);
-                if (isInt) {
+                const parsedVal = parseMonto(cleaned);
+                prevEd.customCadeteCost = parsedVal;
+                cadeteOverrides[orderId].cadeteCost = parsedVal;
+                if (isTrueInterior) {
                     prevEd.tipoEntrega = 'correo';
                     prevEd.envio = false;
                 }
             }
             editedOrders[orderId] = prevEd;
             localStorage.setItem('croc_edited_orders', JSON.stringify(editedOrders));
+            localStorage.setItem('croc_cadete_overrides', JSON.stringify(cadeteOverrides));
             if (typeof syncStateToCloud === 'function') syncStateToCloud();
             if (typeof renderDispatchDashboard === 'function') renderDispatchDashboard();
+            if (typeof renderCadeteDashboard === 'function') renderCadeteDashboard();
         }
 
         function openEditOrderModal(orderId) {
@@ -5255,7 +5588,9 @@
             document.getElementById('eo-products').value = formatProductsForEditor(order.detalles);
             
             const isPunto = order.tipoEntrega === 'punto_encuentro' || (order.direccion || '').toLowerCase().includes('encuentro') || (order.costo_envio || '').toLowerCase().includes('encuentro');
-            const isCorreo = order.tipoEntrega === 'correo' || /oca|urbano|sucursal|interior|\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || ''));
+            const _mzEdit = matchDeliveryCadeteCost(order.direccion, order.costo_envio);
+            const _rawDirEnv = (order.direccion || '') + ' ' + (order.costo_envio || '');
+            const isCorreo = order.tipoEntrega === 'correo' || /oca|urbano|correo\s*argentino|sucursal|interior/i.test(_rawDirEnv) || (!_mzEdit.matched && /\bcp\s*\d{4}\b/i.test(_rawDirEnv));
             const elDelType = document.getElementById('eo-delivery-type');
             if (elDelType) elDelType.value = isPunto ? 'punto_encuentro' : (isCorreo ? 'correo' : 'cadete');
 
@@ -6921,7 +7256,7 @@
                         <div class="flex items-center gap-2 pt-2 border-t border-slate-800/80 mt-2 flex-wrap text-xs">
                             <span class="text-slate-400">Fábrica: <b class="${prof.isCancelled ? 'line-through text-slate-500' : 'text-rose-400 font-bold'}">$${prof.estimatedCost.toLocaleString('es-AR')}</b></span>
                             <span class="text-slate-600">•</span>
-                            <span class="text-slate-400">${(order.tipoEntrega === 'correo' || /oca|urbano|sucursal|interior|\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || ''))) ? 'Correo/Envío' : 'Cadete'}: <b class="text-amber-400 font-bold">$${prof.cadeteCost.toLocaleString('es-AR')}</b> <span class="text-[10px] text-slate-500">(${prof.cadeteZone})</span> <button onclick="promptSetCustomShippingCost('${order.id}')" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-500/25 text-amber-300 border border-slate-700 hover:border-amber-500/40 text-[10px] font-semibold transition" title="Cargar costo real de envío (OCA / Urbano / Moto)">✏️ Real</button></span>
+                            <span class="text-slate-400">${(order.tipoEntrega === 'correo' || /oca|urbano|correo\s*argentino|sucursal|interior/i.test((order.direccion || '') + ' ' + (order.costo_envio || '')) || (!prof.isMotoZone && /\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || '')))) ? 'Correo/Envío' : 'Cadete'}: <b class="text-amber-400 font-bold">$${prof.cadeteCost.toLocaleString('es-AR')}</b> <span class="text-[10px] text-slate-500">(${prof.cadeteZone})</span> <button onclick="promptSetCustomShippingCost('${order.id}')" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-500/25 text-amber-300 border border-slate-700 hover:border-amber-500/40 text-[10px] font-semibold transition" title="Cargar costo real de envío (OCA / Urbano / Moto)">✏️ Real</button></span>
                             <span class="text-slate-600">•</span>
                             ${prof.netProfit >= 0 ? `
                                 <span class="bg-emerald-500/20 text-emerald-300 font-black px-2 py-0.5 rounded-lg border border-emerald-500/40 flex items-center gap-1">
@@ -6975,7 +7310,7 @@
                                         <i class="fa-solid fa-receipt"></i> Ticket Web #${epInfo.order_number}
                                     </a>`;
                                 }
-                                const isInterior = /oca|urbano|sucursal|interior|\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || ''));
+                                const isInterior = /oca|urbano|correo\s*argentino|sucursal|interior/i.test((order.direccion || '') + ' ' + (order.costo_envio || '')) || (!prof.isMotoZone && /\bcp\s*\d{4}\b/i.test((order.direccion || '') + ' ' + (order.costo_envio || '')));
                                 return `<button onclick="openZipnovaLabelModal('${order.id}')" class="px-3 py-2 ${isInterior ? 'bg-teal-500/25 hover:bg-teal-500/40 text-teal-200 border-teal-400/50' : 'bg-slate-800/80 hover:bg-teal-600/25 text-teal-300/80 border-slate-700'} rounded-xl text-xs font-bold flex items-center gap-1.5 transition border" title="Crear etiqueta PDF en Zipnova directo (1 clic) y mandarla a Telegram">
                                     <i class="fa-solid fa-tag"></i> Etiqueta Zipnova
                                 </button>
@@ -8610,7 +8945,8 @@
 
                 // Costo base flete moto según localidad ($0 si se canceló antes de salir la moto)
                 const matched = matchDeliveryCadeteCost(order.direccion, order.costo_envio);
-                const baseFlete = override.cadeteCost !== undefined ? override.cadeteCost : (isAutoCancelledNoLoss ? 0 : matched.cost);
+                const hasCustomDispatchFlete = order.customCadeteCost !== undefined && order.customCadeteCost !== null && order.customCadeteCost !== '';
+                const baseFlete = override.cadeteCost !== undefined ? override.cadeteCost : (hasCustomDispatchFlete ? parseMonto(order.customCadeteCost) : (isAutoCancelledNoLoss ? 0 : matched.cost));
                 const attempts = override.attempts !== undefined ? override.attempts : (effectiveStatus === 'doble_envio_perdida' ? 2 : (isAutoCancelledNoLoss ? 0 : 1));
                 const orderFlete = baseFlete * attempts;
 
@@ -8944,7 +9280,11 @@
             cadeteOverrides[orderId] = cadeteOverrides[orderId] || {};
             cadeteOverrides[orderId].cadeteCost = num;
             localStorage.setItem('croc_cadete_overrides', JSON.stringify(cadeteOverrides));
+            editedOrders[orderId] = editedOrders[orderId] || {};
+            editedOrders[orderId].customCadeteCost = num;
+            localStorage.setItem('croc_edited_orders', JSON.stringify(editedOrders));
             renderCadeteDashboard();
+            if (typeof renderDispatchDashboard === 'function') renderDispatchDashboard();
             pushCloudAppState();
         }
 
