@@ -15353,12 +15353,25 @@
                 return;
             }
             container.innerHTML = inboxCurrentMessages.filter(m => String(m.text || '').trim() !== '[CLAVAR_VISTO]').map(m => {
-                const txt = escapeHTML(m.text || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+                const rawText = String(m.text || '');
+                const isFailedSend = rawText.includes('[⚠️ NO ENVIADO') || rawText.includes('[NO ENVIADO');
+                const txt = escapeHTML(rawText).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
                 const timeStr = formatInboxTime(m.ts);
                 const timeHtml = timeStr ? `<div class="text-[10px] opacity-65 text-right mt-1 font-mono">${timeStr}</div>` : '';
                 const mediaHtml = (Array.isArray(m.media) && m.media.length > 0)
                     ? `<div class="mt-2 grid grid-cols-2 gap-1.5">${m.media.map(u => `<a href="${escapeHTML(u)}" target="_blank" rel="noopener"><img src="${escapeHTML(u)}" loading="lazy" class="rounded-xl max-h-44 w-full object-cover border border-white/10 hover:opacity-90 transition" onerror="this.style.display='none'"></a>`).join('')}</div>`
                     : '';
+                if (isFailedSend) {
+                    const cleanErr = escapeHTML(rawText.replace(/^\[(?:⚠️\s*)?NO ENVIADO\s*-?\s*/i, '').replace(/\]:\s*/, ' — Mensaje: ')).replace(/\n/g, '<br>');
+                    return `
+                        <div class="flex justify-end">
+                            <div class="max-w-[85%] bg-rose-950/90 border-2 border-rose-500 rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs text-rose-100 leading-relaxed shadow-lg shadow-rose-950/60">
+                                <div class="text-[10px] font-black text-rose-300 mb-1 flex items-center gap-1.5">❌ NO SE PUDO ENVIAR</div>
+                                <div>${cleanErr}</div>
+                                ${timeHtml}
+                            </div>
+                        </div>`;
+                }
                 if (m.role === 'client') {
                     return `
                         <div class="flex justify-start">
@@ -15435,10 +15448,25 @@
                     setTimeout(() => { if (status) status.innerText = ''; }, 2500);
                     loadInboxConversations(false);
                 } else {
-                    if (status) status.innerText = '❌ Error: ' + (data?.error || 'No se pudo enviar');
+                    const errMsg = data?.error || 'No se pudo enviar el mensaje';
+                    inboxCurrentMessages.push({ id: Date.now(), ts: new Date().toISOString(), role: 'ai', text: `[⚠️ NO ENVIADO - ${errMsg}]: ${text}`, media: [] });
+                    renderInboxMessages(true);
+                    if (status) {
+                        status.className = 'text-xs font-bold text-rose-400';
+                        status.innerText = '❌ ' + errMsg;
+                    }
+                    if (typeof alert === 'function') {
+                        console.warn('Inbox send failed:', errMsg);
+                    }
                 }
             } catch (e) {
-                if (status) status.innerText = '❌ Error de red';
+                const netErr = 'Error de red o servidor al enviar el mensaje';
+                inboxCurrentMessages.push({ id: Date.now(), ts: new Date().toISOString(), role: 'ai', text: `[⚠️ NO ENVIADO - ${netErr}]: ${text}`, media: [] });
+                renderInboxMessages(true);
+                if (status) {
+                    status.className = 'text-xs font-bold text-rose-400';
+                    status.innerText = '❌ ' + netErr;
+                }
             } finally {
                 if (btn) btn.disabled = false;
             }
