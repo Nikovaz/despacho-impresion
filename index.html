@@ -2747,24 +2747,44 @@
             }
         }
 
+        let lastCloudStateName = localStorage.getItem('croc_cloud_state_name') || '';
+
         async function syncCloudAppState(forcePull = false) {
             if (isSyncingCloud) return;
             isSyncingCloud = true;
             updateSyncBadge('syncing', 'Sincronizando...');
 
             try {
-                const url = `${SUPABASE_URL}/rest/v1/products?sku=eq.${CLOUD_STATE_SKU}&select=*`;
-                const resp = await fetch(url, {
-                    headers: {
-                        'apikey': SUPABASE_ANON_KEY,
-                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                const headers = {
+                    'apikey': SUPABASE_ANON_KEY,
+                    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                };
+
+                // Optimización Egress Supabase: primero chequear solo el campo "name" (~50 bytes)
+                // y descargar "visual_description" únicamente si el estado cambió en otro dispositivo.
+                if (!forcePull && lastCloudStateName) {
+                    const checkUrl = `${SUPABASE_URL}/rest/v1/products?sku=eq.${CLOUD_STATE_SKU}&select=name`;
+                    const checkResp = await fetch(checkUrl, { headers });
+                    if (checkResp.ok) {
+                        const checkRows = await checkResp.json();
+                        if (checkRows && checkRows.length > 0 && checkRows[0].name === lastCloudStateName) {
+                            updateSyncBadge('synced', 'Nube OK');
+                            return;
+                        }
                     }
-                });
+                }
+
+                const url = `${SUPABASE_URL}/rest/v1/products?sku=eq.${CLOUD_STATE_SKU}&select=name,visual_description`;
+                const resp = await fetch(url, { headers });
 
                 if (!resp.ok) throw new Error(`HTTP error ${resp.status}`);
 
                 const rows = await resp.json();
                 if (rows && rows.length > 0 && rows[0].visual_description) {
+                    if (rows[0].name) {
+                        lastCloudStateName = rows[0].name;
+                        localStorage.setItem('croc_cloud_state_name', lastCloudStateName);
+                    }
                     const cloudState = JSON.parse(rows[0].visual_description);
                     applyCloudState(cloudState, forcePull);
                     updateSyncBadge('synced', 'Nube OK');
@@ -2934,9 +2954,10 @@
                     updatedBy: currentUser?.username || 'usuario'
                 };
 
+                const stateTag = `CrocScale CRM State|${payload.updatedAt}`;
                 const bodyData = JSON.stringify({
                     visual_description: JSON.stringify(payload),
-                    name: `CrocScale CRM State (${new Date().toLocaleTimeString('es-AR')})`
+                    name: stateTag
                 });
 
                 const patchUrl = `${SUPABASE_URL}/rest/v1/products?sku=eq.${CLOUD_STATE_SKU}`;
@@ -2973,7 +2994,9 @@
 
                 if (resp.ok) {
                     lastCloudUpdateTs = payload.updatedAt;
+                    lastCloudStateName = stateTag;
                     localStorage.setItem('croc_cloud_last_synced', lastCloudUpdateTs);
+                    localStorage.setItem('croc_cloud_state_name', lastCloudStateName);
                     updateSyncBadge('synced', 'Nube OK');
                 } else {
                     console.warn('⚠️ Supabase sync status:', resp.status);
@@ -3006,6 +3029,10 @@
                                     const cloud = JSON.parse(payload.new.visual_description);
                                     if (cloud.updatedAt && cloud.updatedAt !== lastCloudUpdateTs) {
                                         console.log('⚡ Cambio en tiempo real detectado desde otro dispositivo (PC/Celu)!');
+                                        if (payload.new.name) {
+                                            lastCloudStateName = payload.new.name;
+                                            localStorage.setItem('croc_cloud_state_name', lastCloudStateName);
+                                        }
                                         applyCloudState(cloud, false);
                                     }
                                 } catch (e) {
@@ -3021,10 +3048,19 @@
                 }
             }
 
-            // Polling periódico cada 25 segundos (útil si el celular duerme la conexión WebSocket)
+            // Polling liviano de respaldo cada 2 minutos SOLO cuando la pestaña está visible
             setInterval(() => {
-                syncCloudAppState(false);
-            }, 25000);
+                if (!document.hidden) {
+                    syncCloudAppState(false);
+                }
+            }, 120000);
+
+            // Al volver a abrir/desbloquear la pestaña, chequear versión en la nube (~50 bytes)
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    syncCloudAppState(false);
+                }
+            });
         }
 
                 
@@ -15115,13 +15151,13 @@
             });
             if (!inboxPollTimer) {
                 inboxPollTimer = setInterval(() => {
-                    if (currentMainView === 'inbox') {
+                    if (!document.hidden && currentMainView === 'inbox') {
                         loadInboxConversations(false);
                         if (inboxSelectedSessionId) {
                             loadInboxMessages(inboxSelectedSessionId, false);
                         }
                     }
-                }, 12000);
+                }, 30000);
             }
         }
 
