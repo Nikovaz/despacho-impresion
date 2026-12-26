@@ -9212,9 +9212,31 @@
 
             tableBody.innerHTML = filtered.map(item => {
                 const o = item.order;
-                const dDate = new Date(o.fecha_programada || o.fecha_hora);
+                const dDate = (() => {
+                    const prog = String(o.fecha_programada || o.fecha_entrega || '').trim();
+                    if (prog) {
+                        const mIso = prog.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                        if (mIso) return new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]), 12, 0, 0);
+                        const mAr = prog.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+                        if (mAr) {
+                            const yr = mAr[3] ? (mAr[3].length === 2 ? 2000 + Number(mAr[3]) : Number(mAr[3])) : new Date().getFullYear();
+                            return new Date(yr, Number(mAr[2]) - 1, Number(mAr[1]), 12, 0, 0);
+                        }
+                    }
+                    if (!o.fecha_hora) return null;
+                    const rawD = new Date(o.fecha_hora);
+                    if (isNaN(rawD.getTime())) return null;
+                    const disp = new Date(rawD.getFullYear(), rawD.getMonth(), rawD.getDate(), 12, 0, 0);
+                    const dow = disp.getDay(); // 0=Dom, 6=Sáb
+                    if (dow === 6) disp.setDate(disp.getDate() + 2);
+                    else if (dow === 0) disp.setDate(disp.getDate() + 1);
+                    return disp;
+                })();
+                const buyDate = o.fecha_hora ? new Date(o.fecha_hora) : null;
                 const pad = n => String(n).padStart(2, '0');
-                const dateStr = !isNaN(dDate.getTime()) ? `${pad(dDate.getDate())}/${pad(dDate.getMonth() + 1)}` : 'S/F';
+                const dateStr = (dDate && !isNaN(dDate.getTime())) ? `${pad(dDate.getDate())}/${pad(dDate.getMonth() + 1)}` : 'S/F';
+                const buyStr = (buyDate && !isNaN(buyDate.getTime())) ? `${pad(buyDate.getDate())}/${pad(buyDate.getMonth() + 1)}` : '';
+                const dateTooltip = (buyStr && buyStr !== dateStr) ? `Sale el ${dateStr} (compró el ${buyStr})` : `Fecha de salida: ${dateStr}`;
 
                 // Botones de Cobro / Modo
                 const btnEfvoClass = item.paymentMode === 'efectivo' 
@@ -9246,7 +9268,7 @@
                 return `
                     <tr class="hover:bg-slate-800/40 transition group border-b border-slate-800/40">
                         <td class="py-2.5 px-3 whitespace-nowrap font-mono text-slate-300 text-center">
-                            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-bold">${dateStr}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-bold" title="${escapeHtml(dateTooltip)}">${dateStr}</span>
                         </td>
                         <td class="py-2.5 px-3">
                             <div class="font-bold text-white text-xs truncate max-w-[140px]" title="${escapeHtml(o.cliente_nombre)}">${escapeHtml(o.cliente_nombre)}</div>
@@ -9563,9 +9585,31 @@
                 totalCash += item.collectedCash;
                 totalTrips += item.attempts;
 
-                const dDate = new Date(o.fecha_programada || o.fecha_hora);
+                const dDate = (() => {
+                    const prog = String(o.fecha_programada || o.fecha_entrega || '').trim();
+                    if (prog) {
+                        const mIso = prog.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                        if (mIso) return new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]), 12, 0, 0);
+                        const mAr = prog.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+                        if (mAr) {
+                            const yr = mAr[3] ? (mAr[3].length === 2 ? 2000 + Number(mAr[3]) : Number(mAr[3])) : new Date().getFullYear();
+                            return new Date(yr, Number(mAr[2]) - 1, Number(mAr[1]), 12, 0, 0);
+                        }
+                    }
+                    if (!o.fecha_hora) return null;
+                    const rawD = new Date(o.fecha_hora);
+                    if (isNaN(rawD.getTime())) return null;
+                    const disp = new Date(rawD.getFullYear(), rawD.getMonth(), rawD.getDate(), 12, 0, 0);
+                    const dow = disp.getDay(); // 0=Dom, 6=Sáb
+                    if (dow === 6) disp.setDate(disp.getDate() + 2);
+                    else if (dow === 0) disp.setDate(disp.getDate() + 1);
+                    return disp;
+                })();
+                const buyDate = o.fecha_hora ? new Date(o.fecha_hora) : null;
                 const pad = n => String(n).padStart(2, '0');
-                const dateStr = !isNaN(dDate.getTime()) ? `${pad(dDate.getDate())}/${pad(dDate.getMonth() + 1)}` : 'S/F';
+                const dateStr = (dDate && !isNaN(dDate.getTime())) ? `${pad(dDate.getDate())}/${pad(dDate.getMonth() + 1)}` : 'S/F';
+                const buyStr = (buyDate && !isNaN(buyDate.getTime())) ? `${pad(buyDate.getDate())}/${pad(buyDate.getMonth() + 1)}` : '';
+                const dateTooltip = (buyStr && buyStr !== dateStr) ? `Sale el ${dateStr} (compró el ${buyStr})` : `Fecha de salida: ${dateStr}`;
 
                 let modeBadge = '';
                 if (item.paymentMode === 'efectivo') {
