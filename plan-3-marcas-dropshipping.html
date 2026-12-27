@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan Maestro: 3 Marcas Sin Stock — Ecosistema CrocScale</title>
+<style>
+  :root {
+    --bg: #050811;
+    --card: #0c1322;
+    --card2: #111b30;
+    --border: #1e2d4a;
+    --accent: #10b981;
+    --gold: #f59e0b;
+    --cyan: #06b6d4;
+    --violet: #8b5cf6;
+    --rose: #f43f5e;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top right, #10203d 0%, var(--bg) 52%);
+    color: var(--text); line-height: 1.55; padding: 20px 14px 70px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .hero {
+    background: linear-gradient(135deg, rgba(16,185,129,.12), rgba(6,182,212,.08) 50%, rgba(139,92,246,.12));
+    border: 1px solid var(--border); border-radius: 22px; padding: 26px 24px; margin-bottom: 24px;
+  }
+  .pill {
+    display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .06em;
+    text-transform: uppercase; padding: 4px 12px; border-radius: 999px;
+    background: rgba(16,185,129,.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,.4);
+    margin-bottom: 12px;
+  }
+  h1 { font-size: clamp(1.5rem, 3.6vw, 2.2rem); font-weight: 900; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .hero p { color: #cbd5e1; font-size: .95rem; max-width: 780px; }
+  .hero-note {
+    margin-top: 14px; font-size: .82rem; color: #fde68a;
+    background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.35);
+    padding: 9px 13px; border-radius: 10px;
+  }
+
+  h2 { font-size: 1.25rem; font-weight: 800; margin: 28px 0 14px; display: flex; align-items: center; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .card.m1 { border-top: 4px solid var(--gold); }
+  .card.m2 { border-top: 4px solid var(--cyan); }
+  .card.m3 { border-top: 4px solid var(--violet); }
+  .tag {
+    align-self: flex-start; font-size: .68rem; font-weight: 800; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 999px; letter-spacing: .05em;
+  }
+  .m1 .tag { background: rgba(245,158,11,.18); color: #fcd34d; }
+  .m2 .tag { background: rgba(6,182,212,.18); color: #67e8f9; }
+  .m3 .tag { background: rgba(139,92,246,.2); color: #c4b5fd; }
+  .card h3 { font-size: 1.15rem; font-weight: 800; }
+  .sub { font-size: .84rem; color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+  .st { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center; }
+  .st .l { font-size: .62rem; color: var(--muted); text-transform: uppercase; }
+  .st .v { font-size: .88rem; font-weight: 800; color: #fff; }
+  ul.clean { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: .86rem; color: #e2e8f0; }
+  ul.clean li::before { content: "▸ "; color: var(--accent); font-weight: 900; }
+  .rec {
+    margin-top: auto; padding: 10px 12px; border-radius: 10px;
+    background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.3);
+    font-size: .8rem; color: #d1fae5;
+  }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: .85rem; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--card2); color: #cbd5e1; font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; }
+  tr:last-child td { border-bottom: none; }
+  .win { color: #34d399; font-weight: 800; }
+  .warn { color: #fbbf24; font-weight: 700; }
+
+  /* Simulator */
+  .sim {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items: center;
+  }
+  .slider-grp { display: flex; flex-direction: column; gap: 12px; }
+  .s-row label { display: flex; justify-content: space-between; font-size: .83rem; font-weight: 700; margin-bottom: 4px; }
+  .s-row input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .sim-out {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .kpi {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; text-align: center;
+  }
+  .kpi .l { font-size: .7rem; color: var(--muted); text-transform: uppercase; }
+  .kpi .v { font-size: 1.35rem; font-weight: 900; color: #34d399; margin-top: 4px; }
+  .kpi.big { grid-column: span 2; background: linear-gradient(135deg, rgba(16,185,129,.18), rgba(6,182,212,.14)); border-color: rgba(16,185,129,.45); }
+  .kpi.big .v { font-size: 1.75rem; color: #fff; }
+
+  /* Roadmap */
+  .road { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .step {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+  }
+  .step .wk { font-size: .7rem; font-weight: 800; color: var(--cyan); text-transform: uppercase; letter-spacing: .06em; }
+  .step h4 { font-size: 1rem; margin: 4px 0 8px; }
+  .step p { font-size: .82rem; color: #cbd5e1; }
+
+  .arch {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
+  }
+  .node {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: .82rem;
+  }
+  .node b { color: #fde68a; display: block; margin-bottom: 4px; }
+
+  footer { text-align: center; margin-top: 34px; color: var(--muted); font-size: .78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <span class="pill">🚀 Ecosistema CrocScale · Cuenta Personal</span>
+    <h1>Plan para crear 3 marcas SIN STOCK y automatizarlas al 100%</h1>
+    <p>Arquitectura lista para separar tus nuevos e-commerce de la cuenta de <b>Nely Nerón</b>, vender sin inmovilizar capital en stock y conectar las 3 marcas al mismo cerebro: <b>n8n + Supabase + Bots WA/IG/FB + Meta Ads + app.crocscale.com</b>.</p>
+    <div class="hero-note">
+      📌 <b>Sobre el Reel de referencia</b> (<code>instagram.com/reel/DhS5sRfu1v6</code>): no pude abrir el contenido directo del Reel sin sesión de IG; si querés clonar exactamente ese producto o formato de video, mandame 2 capturas o qué vende y lo sumamos al toque como variante dentro de estas 3 marcas.
+    </div>
+  </section>
+
+  <h2>1️⃣ Las 3 marcas sin stock recomendadas para arrancar</h2>
+  <div class="grid-3">
+    <div class="card m1">
+      <span class="tag">Marca 1 · Recompra Alta</span>
+      <h3>Dermocosmética Pro (Tipo LACA)</h3>
+      <p class="sub">Modelo: <b>Compra bajo demanda en sucursal profesional</b> (LACA, Lidherma, Idraet, Exel).</p>
+      <div class="stats">
+        <div class="st"><div class="l">Stock</div><div class="v">$0</div></div>
+        <div class="st"><div class="l">Ticket</div><div class="v">$45k–$85k</div></div>
+        <div class="st"><div class="l">Margen</div><div class="v">45–65%</div></div>
+      </div>
+      <ul class="clean">
+        <li>Solo comprás en sucursal cuando el cliente ya confirmó/pagó (despacho 24–48 hs).</li>
+        <li>Recompra natural cada 45–60 días (protectores, serums, limpieza, antiage).</li>
+        <li>Ya tenés probadas las fotos editoriales con IA, precios tachados vs competencia y bot <code>LACA_Solar_NNN</code>.</li>
+      </ul>
+      <div class="rec">✅ <b>Plataforma ideal:</b> WooCommerce clonado de NNN (0% comisión por venta + Zipnova + Moto AMBA + 15% transf.).</div>
+    </div>
+
+    <div class="card m2">
+      <span class="tag">Marca 2 · Ticket Alto</span>
+      <h3>Hogar, Cocina & Taller Pro</h3>
+      <p class="sub">Modelo: <b>Dropshipping nacional</b> con proveedores directos tipo <code>tengodetodo.ar</code> / importadores.</p>
+      <div class="stats">
+        <div class="st"><div class="l">Stock</div><div class="v">$0</div></div>
+        <div class="st"><div class="l">Ticket</div><div class="v">$65k–$300k</div></div>
+        <div class="st"><div class="l">Margen</div><div class="v">28–45%</div></div>
+      </div>
+      <ul class="clean">
+        <li>Stock real sincronizado automático cada mañana vía scraper n8n (como <code>Bazar_Live_TDT</code>).</li>
+        <li>Foco en <b>combos y ticket alto</b> (Ollas hierro, sets vidrio x12, herramientas 48V) para absorber fletes sin perder margen.</li>
+        <li>El bot cotiza Zipnova/Moto al instante y evita prometer productos agotados.</li>
+      </ul>
+      <div class="rec">✅ <b>Plataforma ideal:</b> WooCommerce (Argentina) o Shopify + Dropi si escalás a LATAM contra entrega.</div>
+    </div>
+
+    <div class="card m3">
+      <span class="tag">Marca 3 · Viral / Escalable</span>
+      <h3>Gadgets Problema–Solución</h3>
+      <p class="sub">Modelo: <b>Dropshipping COD (LATAM)</b> en Shopify o importadores locales (auto, postura, mascotas).</p>
+      <div class="stats">
+        <div class="st"><div class="l">Stock</div><div class="v">$0</div></div>
+        <div class="st"><div class="l">Ticket</div><div class="v">USD 35–69</div></div>
+        <div class="st"><div class="l">Margen</div><div class="v">50–70%</div></div>
+      </div>
+      <ul class="clean">
+        <li><b>Opción A (AR):</b> nicho único (ej. accesorios auto o mascotas) con proveedores de Once/Avellaneda + etiqueta Zipnova.</li>
+        <li><b>Opción B (Global / USD):</b> <b>Shopify + Dropi</b> vendiendo pago contra entrega en Colombia / México / Chile sin tocar stock físico.</li>
+        <li>Ideal para creativos UGC/Reels de demostración rápida + cierre automático por bot IA.</li>
+      </ul>
+      <div class="rec">✅ <b>Plataforma ideal:</b> <b>Shopify</b> (checkout ultra-rápido, apps COD/Dropi y cobros en USD o moneda local).</div>
+    </div>
+  </div>
+
+  <h2>2️⃣ ¿Shopify, WooCommerce o Tiendanube? (Cuál usar)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Criterio</th>
+          <th>WooCommerce (Hostinger)</th>
+          <th>Shopify + Dropi</th>
+          <th>Tiendanube</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Costo fijo mensual</b></td>
+          <td class="win">~$0 extra (mismo Hostinger)</td>
+          <td class="warn">USD 29–39/mes + apps</td>
+          <td>Plan ARS + comisión</td>
+        </tr>
+        <tr>
+          <td><b>Reusar lo que ya construiste</b></td>
+          <td class="win">100% (clonás plugin VIP, Zipnova, Moto, GoCuotas)</td>
+          <td>Nuevo setup (API simple c/ n8n)</td>
+          <td>Limitado p/ scripts propios</td>
+        </tr>
+        <tr>
+          <td><b>Dropshipping LATAM (COD / USD)</b></td>
+          <td>Más manual</td>
+          <td class="win">Nativo (Dropi, CJ, Stripe)</td>
+          <td>Solo Argentina/BR/MX</td>
+        </tr>
+        <tr>
+          <td><b>Automatización n8n / Bots IA</b></td>
+          <td class="win">Total vía REST API / Webhooks</td>
+          <td class="win">Total vía Admin API / Webhooks</td>
+          <td>Media (webhooks básicos)</td>
+        </tr>
+        <tr>
+          <td><b>Recomendación CrocScale</b></td>
+          <td class="win">Marcas 1 y 2 (Argentina ARS)</td>
+          <td class="win">Marca 3 (Global / COD LATAM)</td>
+          <td>Solo si querés cero mantenimiento</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>3️⃣ Simulador rápido de ganancia mensual (por marca vs las 3)</h2>
+  <div class="sim">
+    <div class="slider-grp">
+      <div class="s-row">
+        <label><span>Pedidos por día (por marca)</span><span id="lbl-orders">3</span></label>
+        <input id="in-orders" type="range" min="1" max="20" value="3" oninput="calc()">
+      </div>
+      <div class="s-row">
+        <label><span>Ticket promedio (ARS)</span><span id="lbl-ticket">$65.000</span></label>
+        <input id="in-ticket" type="range" min="25000" max="180000" step="5000" value="65000" oninput="calc()">
+      </div>
+      <div class="s-row">
+        <label><span>Margen neto real (post costo + flete + ads)</span><span id="lbl-margin">28%</span></label>
+        <input id="in-margin" type="range" min="10" max="55" value="28" oninput="calc()">
+      </div>
+    </div>
+    <div class="sim-out">
+      <div class="kpi"><div class="l">Facturación / marca</div><div class="v" id="out-rev1" style="color:#fff">$5.85M</div></div>
+      <div class="kpi"><div class="l">Ganancia neta / marca</div><div class="v" id="out-net1">$1.64M</div></div>
+      <div class="kpi big"><div class="l">Ganancia neta mensual estimada (3 marcas juntas)</div><div class="v" id="out-net3">$4.914.000 ARS / mes</div></div>
+    </div>
+  </div>
+
+  <h2>4️⃣ Plan de ejecución en 4 semanas (100% bajo tu cuenta personal)</h2>
+  <div class="road">
+    <div class="step">
+      <div class="wk">Semana 1 · Aislamiento</div>
+      <h4>Activos personales separados</h4>
+      <p>Creás tu <b>Portfolio Comercial Meta personal</b> (0 vínculo con Nely Nerón), 3 Páginas FB + 3 IG + 3 Píxeles + cuentas publicitarias propias + dominios en tu Hostinger personal.</p>
+    </div>
+    <div class="step">
+      <div class="wk">Semana 2 · Tiendas & Bots</div>
+      <h4>Clonado + Automatización n8n</h4>
+      <p>Clonás WooCommerce para Marcas 1 y 2 (con tu plugin Zipnova/Moto/15% transf) y abrís Shopify para Marca 3. Conectás 1 webhook + 1 tab de Sheets por marca en <code>app.crocscale.com</code>.</p>
+    </div>
+    <div class="step">
+      <div class="wk">Semana 3 · Validación</div>
+      <h4>Test Meta Ads $7.000/día</h4>
+      <p>1 campaña de mensajes por marca con <b>3–4 creativos compitiendo</b> (fotos IA en uso + video demostración). Stop-loss estricto a las 72 hs ($21.000) por marca.</p>
+    </div>
+    <div class="step">
+      <div class="wk">Semana 4 · Escala</div>
+      <h4>Matar perdedores, escalar ganadores</h4>
+      <p>Apagás todo lo que no cierre ventas, duplicás presupuesto en los 1–2 ganadores y activás remarketing + autopublicador IA diario para cada marca.</p>
+    </div>
+  </div>
+
+  <h2>5️⃣ Cómo se conecta todo sin duplicar trabajo (Cerebro único)</h2>
+  <div class="arch">
+    <div class="node"><b>1. Tráfico (Meta Ads + Reels)</b>3 cuentas/páginas bajo tu Business Portfolio personal + Autopublicador n8n.</div>
+    <div class="node"><b>2. Ventas IA (WA / IG / FB)</b>1 flujo plantilla clonado x3 — cambia solo el <code>systemMessage</code>, Sheet y token.</div>
+    <div class="node"><b>3. Stock Vivo $0</b>Scraper diario (Bazar), compra bajo demanda (LACA) o Dropi API (Shopify).</div>
+    <div class="node"><b>4. Panel Único</b>Todo cae en <code>app.crocscale.com</code> con selector de tienda, despacho y ganancia neta.</div>
+  </div>
+
+  <footer>Plan estratégico CrocScale IA · Actualizado 27/12/2026 · 100% adaptable al producto del Reel que mandes</footer>
+</div>
+
+<script>
+const fmt = n => '$' + Math.round(n).toLocaleString('es-AR');
+function calc() {
+  const o = +document.getElementById('in-orders').value;
+  const t = +document.getElementById('in-ticket').value;
+  const m = +document.getElementById('in-margin').value;
+  document.getElementById('lbl-orders').textContent = o;
+  document.getElementById('lbl-ticket').textContent = fmt(t);
+  document.getElementById('lbl-margin').textContent = m + '%';
+  const rev1 = o * t * 30;
+  const net1 = rev1 * (m / 100);
+  const net3 = net1 * 3;
+  document.getElementById('out-rev1').textContent = '$' + (rev1/1e6).toFixed(2) + 'M';
+  document.getElementById('out-net1').textContent = '$' + (net1/1e6).toFixed(2) + 'M';
+  document.getElementById('out-net3').textContent = fmt(net3) + ' ARS / mes';
+}
+calc();
+</script>
+</body>
+</html>
