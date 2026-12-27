@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Preview Campaña Meta Ads — LACA Protección Solar | Tienda NNN</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --card: #0f172a;
+    --card-border: #1e293b;
+    --accent: #f59e0b;
+    --accent2: #10b981;
+    --rose: #f43f5e;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top, #111c36 0%, var(--bg) 55%);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 24px 16px 64px;
+  }
+  .wrap { max-width: 1220px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--card-border);
+    margin-bottom: 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand img { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--accent); object-fit: cover; }
+  .brand h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+  .brand p { color: var(--muted); font-size: 0.85rem; }
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px; margin-bottom: 24px;
+  }
+  .kpi {
+    background: rgba(15, 23, 42, 0.85); border: 1px solid var(--card-border);
+    border-radius: 14px; padding: 14px 16px;
+  }
+  .kpi .lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+  .kpi .val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; color: #fff; }
+  .kpi .sub { font-size: 0.78rem; color: var(--accent2); margin-top: 2px; }
+  .kpi.warn .sub { color: var(--accent); }
+
+  .rule-box {
+    background: linear-gradient(135deg, rgba(245,158,11,.12), rgba(16,185,129,.08));
+    border: 1px solid rgba(245,158,11,.35);
+    border-radius: 14px; padding: 14px 18px; margin-bottom: 22px; font-size: 0.88rem;
+  }
+  .rule-box strong { color: #fde68a; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .tab {
+    background: var(--card); border: 1px solid var(--card-border); color: var(--muted);
+    padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 0.86rem;
+    cursor: pointer; transition: .15s;
+  }
+  .tab:hover { color: #fff; border-color: #334155; }
+  .tab.active { background: var(--accent); color: #111; border-color: var(--accent); }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 22px;
+  }
+  .hidden { display: none !important; }
+
+  /* Realistic Instagram Feed Ad Card */
+  .ig-card {
+    background: #0b1120; border: 1px solid #1e293b; border-radius: 18px;
+    overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 18px 40px rgba(0,0,0,.45);
+  }
+  .ig-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 14px; background: #0f172a; border-bottom: 1px solid #1e293b;
+  }
+  .ig-user { display: flex; align-items: center; gap: 10px; }
+  .ig-user img { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--accent); }
+  .ig-user .u-name { font-size: 0.86rem; font-weight: 700; line-height: 1.1; }
+  .ig-user .u-sub { font-size: 0.72rem; color: var(--muted); }
+  .ad-badge {
+    font-size: 0.68rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    background: rgba(244,63,94,.16); color: #fb7185; border: 1px solid rgba(244,63,94,.35);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .img-box { position: relative; aspect-ratio: 1/1; background: #020617; overflow: hidden; }
+  .img-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .off-tag {
+    position: absolute; top: 12px; right: 12px;
+    background: var(--rose); color: #fff; font-weight: 800; font-size: 0.78rem;
+    padding: 5px 11px; border-radius: 999px; border: 2px solid #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,.4);
+  }
+  .switcher {
+    display: flex; gap: 6px; padding: 8px 12px; background: #0f172a;
+    border-bottom: 1px solid #1e293b; overflow-x: auto;
+  }
+  .sw-btn {
+    background: #1e293b; color: #cbd5e1; border: none; border-radius: 8px;
+    padding: 5px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .sw-btn.active { background: var(--accent2); color: #052e16; }
+
+  .ig-cta-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: #172554; border-bottom: 1px solid #1e3a8a;
+  }
+  .ig-cta-bar .hl { font-size: 0.82rem; font-weight: 700; color: #fff; }
+  .ig-cta-bar .hl-sub { font-size: 0.7rem; color: #93c5fd; }
+  .cta-pill {
+    background: #3b82f6; color: #fff; font-weight: 700; font-size: 0.74rem;
+    padding: 6px 12px; border-radius: 7px; white-space: nowrap;
+  }
+
+  .ig-body { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .copy-txt {
+    font-size: 0.82rem; color: #e2e8f0; white-space: pre-line;
+    background: rgba(15,23,42,.65); border: 1px solid #1e293b;
+    padding: 10px 12px; border-radius: 10px; max-height: 185px; overflow-y: auto;
+  }
+  .metrics {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    text-align: center;
+  }
+  .m-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 6px 4px; }
+  .m-box .ml { font-size: 0.63rem; color: var(--muted); text-transform: uppercase; }
+  .m-box .mv { font-size: 0.85rem; font-weight: 800; color: #fff; }
+  .m-box.g .mv { color: var(--accent2); }
+  .strike { color: #94a3b8; text-decoration: line-through; font-weight: 500; font-size: 0.72rem; margin-right: 4px; }
+  .copy-btn {
+    width: 100%; padding: 9px; border-radius: 10px; border: 1px solid #334155;
+    background: #1e293b; color: #fff; font-weight: 700; font-size: 0.8rem;
+    cursor: pointer; transition: .15s; margin-top: auto;
+  }
+  .copy-btn:hover { background: var(--accent); color: #111; border-color: var(--accent); }
+  .copy-btn.ok { background: var(--accent2); color: #052e16; border-color: var(--accent2); }
+  footer { text-align: center; margin-top: 38px; color: var(--muted); font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <img src="assets/preview_ads/logo-nnn.png" alt="Tienda NNN">
+      <div>
+        <h1>Preview Campaña Meta Ads — Verano LACA & Bazar</h1>
+        <p>Tienda NNN (@nnn.tienda · tiendannn.com) · Bots WA/IG/FB ya conectados a <b>LACA_Solar_NNN</b> & <b>Bazar_Live_TDT</b> + Vision de capturas</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="lbl">Presupuesto diario</div>
+      <div class="val">$7.000 ARS / día</div>
+      <div class="sub">1 sola campaña · 1 solo conjunto (AMBA)</div>
+    </div>
+    <div class="kpi warn">
+      <div class="lbl">Test creativo</div>
+      <div class="val">4 Anuncios juntos</div>
+      <div class="sub">Meta prioriza solo el ganador</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Regla Stop-Loss (72 hs)</div>
+      <div class="val">$21.000 ARS máx.</div>
+      <div class="sub">Apagás los 2 caros · escalás 1–2</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Logística integrada</div>
+      <div class="val">24–48 hs hábiles</div>
+      <div class="sub">Gratis AMBA +$66.999 · Int. Suc. +$129.999</div>
+    </div>
+  </div>
+
+  <div class="rule-box">
+    <strong>✅ Estado de automatización listo:</strong> Los 3 bots (WhatsApp, Instagram y Facebook) ya tienen conectadas las tools <b>LACA_Solar_NNN</b> (11 productos + 2 combos) y <b>Bazar_Live_TDT</b> (stock real <code>tengodetodo.ar</code>). Además, si un cliente manda una <b>captura sin texto</b>, Vision ahora detecta automáticamente la línea (<code>LACA</code> / <code>Bazar</code> / <code>Bross</code>), producto, FPS/ml y precio para responder directo sin confundirse.
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('tanda1', this)">🔥 Tanda 1 — 4 Ganadores ($7.000/día)</button>
+    <button class="tab" onclick="showTab('tanda2', this)">☀️ Tanda 2 — Escalado LACA (7)</button>
+    <button class="tab" onclick="showTab('bazar', this)">🏠 Bazar Top en Uso (2)</button>
+  </div>
+
+  <div id="grid-tanda1" class="grid"></div>
+  <div id="grid-tanda2" class="grid hidden"></div>
+  <div id="grid-bazar" class="grid hidden"></div>
+
+  <footer>Actualizado 27/12/2026 · Imágenes locales sin marca de agua ni precios falsos · Tienda NNN</footer>
+</div>
+
+<script>
+const LOGO = "assets/preview_ads/logo-nnn.png";
+// Hosted on GitHub Pages
+
+const DATA = {
+  tanda1: [
+    {
+      name: "Ultra Fluido FPS 60 (60 ml)",
+      badge: "AD 1 · ESTRELLA",
+      off: "-32% OFF",
+      lista: "$73.920",
+      precio: "$49.900",
+      ganancia: "+$19.400",
+      headline: "Ultra Fluido FPS 60 · 32% OFF",
+      sub: "Original Laboratorio LACA · 24–48 hs",
+      imgs: [
+        { label: "Playa + Caipi", src: `assets/preview_ads/LACA_Playa_Verano__playa_03_ultra_fluido_fps60_caipirinha.jpg` },
+        { label: "En uso balcón", src: `assets/preview_ads/LACA_En_Uso_Lifestyle__513350004_ultra_fluido_fps60_en_uso.jpg` },
+        { label: "Card Oferta", src: `assets/preview_ads/LACA_V2_Feed_4x5_Luxury__513350004_ultra_fluido_fps_60_V2_Feed.jpg` }
+      ],
+      copy: `☀️ Protector facial liviano que NO te deja la cara blanca ni pesada.\n\nLACA Ultra Fluido FPS 60 (60 ml) — Alta protección UVA + UVB para usar todos los días en la ciudad o en la playa.\n\n🔥 Lista $73.920 → HOY $49.900 (-32% OFF)\n🚚 Moto AMBA (Gratis desde $66.999) · Envíos a todo el país (Sucursal gratis +$129.999).\n\nEscribinos y te lo preparamos en 24–48 hs hábiles 👇`
+    },
+    {
+      name: "Filtro Solar Invisible FPS 50 (145 ml)",
+      badge: "AD 2 · REELS/SPRAY",
+      off: "-17% OFF",
+      lista: "$56.760",
+      precio: "$46.900",
+      ganancia: "+$16.500",
+      headline: "Spray Invisible FPS 50 · Sin residuo blanco",
+      sub: "Ideal playa, pileta o salir a correr",
+      imgs: [
+        { label: "Antes de correr", src: `assets/preview_ads/LACA_Playa_Verano__running_01_fps50_antes_de_correr.jpg` },
+        { label: "Playa + Caipi", src: `assets/preview_ads/LACA_Playa_Verano__playa_01_fps50_caipirinha.jpg` },
+        { label: "Pileta en uso", src: `assets/preview_ads/LACA_En_Uso_Lifestyle__513300004_filtro_invisible_fps50_en_uso.jpg` },
+        { label: "Card Oferta", src: `assets/preview_ads/LACA_V2_Feed_4x5_Luxury__513300004_filtro_solar_invisible_fps_50_V2_Feed.jpg` }
+      ],
+      copy: `💦 Te lo ponés en segundos y desaparece al toque — CERO efecto blanco.\n\nLACA Filtro Solar Invisible FPS 50 en spray (145 ml). Ideal para entrenar al sol, pileta o playa.\n\n🔥 Lista $56.760 → HOY $46.900 (-17% OFF)\n🚚 Envío en moto a CABA/GBA (Gratis +$66.999) y a todo el país.\n\nTocá "Enviar mensaje" y reservá el tuyo 👇`
+    },
+    {
+      name: "Emulsión Protectora FPS 60 c/ Color (70 ml)",
+      badge: "AD 3 · +66% MARGEN",
+      off: "-32% OFF",
+      lista: "$56.980",
+      precio: "$38.900",
+      ganancia: "+$15.400",
+      headline: "FPS 60 con color natural · 32% OFF",
+      sub: "Protección alta + piel pareja en 1 paso",
+      imgs: [
+        { label: "En uso espejo", src: `assets/preview_ads/LACA_En_Uso_Lifestyle__513280004_emulsion_color_fps60_en_uso.jpg` },
+        { label: "Card Oferta", src: `${DL}/LACA_V2_Feed_4x5_Luxury/513280004_emulsion_protectora_fps_60_con_col_V2_Feed.jpg` }
+      ],
+      copy: `✨ Protector solar + un toque de color natural en un solo paso.\n\nLACA Emulsión Protectora FPS 60 con color (70 ml). Unifica el tono sin sensación pesada.\n\n🔥 Lista $56.980 → HOY $38.900 (-32% OFF)\n🚚 Despacho en 24–48 hs hábiles · Moto AMBA y correo a todo el país.\n\nMandanos mensaje y te pasamos info al instante 👇`
+    },
+    {
+      name: "Combo Playa: FPS 50 + Spray Post Solar",
+      badge: "AD 4 · ENVÍO GRATIS",
+      off: "-21% OFF",
+      lista: "$91.410",
+      precio: "$71.900",
+      ganancia: "+$24.400",
+      headline: "Combo Playa + Envío Gratis AMBA",
+      sub: "FPS 50 (145 ml) + Post Solar (145 ml)",
+      imgs: [
+        { label: "Atardecer + Cerveza", src: `assets/preview_ads/LACA_Playa_Verano__playa_04_post_solar_cerveza.jpg` },
+        { label: "Card Combo", src: `assets/preview_ads/LACA_V2_Feed_4x5_Luxury__combo_laca_playa_combo_playa_filtro_invisi_V2_Feed.jpg` }
+      ],
+      copy: `🏖️ Salí listo para el verano con el Combo Playa completo:\n\n✅ Filtro Solar Invisible FPS 50 (145 ml)\n✅ Spray Post Solar refrescante (145 ml)\n\n🔥 Lista $91.410 → HOY $71.900 (-21% OFF)\n🚚 ¡ENVÍO GRATIS en moto a CABA y GBA incluido!\n\nEscribinos ahora y coordinamos tu entrega 👇`
+    }
+  ],
+  tanda2: [
+    {
+      name: "Combo Facial: FPS 60 + Bálsamo Labios",
+      badge: "TANDA 2 · COMBO",
+      off: "-33% OFF",
+      lista: "$97.460",
+      precio: "$64.900",
+      ganancia: "+$24.700",
+      headline: "Rutina Facial LACA · 33% OFF",
+      sub: "Elegí bálsamo Cherry o Incoloro",
+      imgs: [
+        { label: "Bálsamo Cherry", src: `assets/preview_ads/LACA_Playa_Verano__playa_06_balsamo_cherry_caipirinha.jpg` },
+        { label: "Card Combo", src: `assets/preview_ads/LACA_V2_Feed_4x5_Luxury__combo_laca_facial_combo_facial_ultra_fluid_V2_Feed.jpg` }
+      ],
+      copy: `☀️ Rutina facial de verano en 2 pasos:\n✅ Ultra Fluido FPS 60 (60 ml)\n✅ Bálsamo Protector de Labios (Cherry con color o Incoloro)\n\n🔥 Lista $97.460 → HOY $64.900 (-33% OFF)\nEscribinos y decinos qué tono de bálsamo preferís 👇`
+    },
+    {
+      name: "Emulsión Protectora FPS 34 (130 ml)",
+      badge: "TANDA 2 · FAMILIAR",
+      off: "-23% OFF",
+      lista: "$61.270",
+      precio: "$46.900",
+      ganancia: "+$14.000",
+      headline: "FPS 34 Corporal · 23% OFF",
+      sub: "Suave, hipoalergénica · 130 ml",
+      imgs: [
+        { label: "Amigos + Cerveza", src: `assets/preview_ads/LACA_Playa_Verano__playa_05_emulsion_fps34_amigos_cerveza.jpg` },
+        { label: "Pileta en uso", src: `assets/preview_ads/LACA_En_Uso_Lifestyle__513220004_emulsion_fps34_en_uso.jpg` }
+      ],
+      copy: `🌞 Protección corporal para toda la tarde al sol.\n\nLACA Emulsión Protectora FPS 34 (130 ml). Hipoalergénica, apta desde los 6 meses.\n\n🔥 Lista $61.270 → HOY $46.900 (-23% OFF)\nPedila por mensaje directo 👇`
+    },
+    {
+      name: "Filtro Solar Invisible FPS 30 (145 ml)",
+      badge: "TANDA 2 · SPRAY",
+      off: "-12% OFF",
+      lista: "$48.840",
+      precio: "$42.900",
+      ganancia: "+$16.800",
+      headline: "Spray Invisible FPS 30 · 145 ml",
+      sub: "Aplicación rápida sin dejar blanco",
+      imgs: [
+        { label: "Playa + Cerveza", src: `assets/preview_ads/LACA_Playa_Verano__playa_02_fps30_cerveza.jpg` },
+        { label: "Parque en uso", src: `assets/preview_ads/LACA_En_Uso_Lifestyle__513290004_filtro_invisible_fps30_en_uso.jpg` }
+      ],
+      copy: `🍺 Sol, playa y piel protegida sin grasitud.\n\nLACA Filtro Solar Invisible FPS 30 (145 ml) en spray.\n\n🔥 Lista $48.840 → HOY $42.900 (-12% OFF)\nConsultanos por mensaje 👇`
+    },
+    {
+      name: "Autobronceante Activador (145 ml)",
+      badge: "TANDA 2 · VERANO",
+      off: "-22% OFF",
+      lista: "$47.299",
+      precio: "$36.900",
+      ganancia: "+$11.600",
+      headline: "Bronceado progresivo sin sol · 22% OFF",
+      sub: "Original Laboratorio LACA · 145 ml",
+      imgs: [
+        { label: "Parador atardecer", src: `assets/preview_ads/LACA_Playa_Verano__playa_07_autobronceante_parador.jpg` },
+        { label: "Terraza", src: `assets/preview_ads/LACA_En_Uso_Lifestyle__513360004_autobronceante_en_uso.jpg` }
+      ],
+      copy: `✨ Bronceado parejo y natural sin exponerte de más al sol.\n\nLACA Autobronceante Activador (145 ml).\n\n🔥 Lista $47.299 → HOY $36.900 (-22% OFF)\nEscribinos para encargarlo 👇`
+    },
+    {
+      name: "Crema Humectante y Protectora (140 g)",
+      badge: "TANDA 2 · +87% MARKUP",
+      off: "-25% OFF",
+      lista: "$42.680",
+      precio: "$31.900",
+      ganancia: "+$14.800",
+      headline: "Piel Sensible · 25% OFF",
+      sub: "Humecta y protege todos los días",
+      imgs: [
+        { label: "Tocador en uso", src: `assets/preview_ads/LACA_En_Uso_Lifestyle__513050004_crema_humectante_en_uso.jpg` }
+      ],
+      copy: `💧 Ideal para piel sensible — suaviza, hidrata y protege en un paso.\n\nLACA Crema Humectante y Protectora (140 g).\n\n🔥 Lista $42.680 → HOY $31.900 (-25% OFF)\nEscribinos y te lo reservamos 👇`
+    },
+    {
+      name: "Spray Post Solar (145 ml)",
+      badge: "TANDA 2 · UPSELL",
+      off: "-22% OFF",
+      lista: "$34.650",
+      precio: "$26.900",
+      ganancia: "+$9.800",
+      headline: "Alivio fresco después del sol",
+      sub: "Calma e hidrata · 145 ml",
+      imgs: [
+        { label: "Pileta en uso", src: `assets/preview_ads/LACA_En_Uso_Lifestyle__513320004_spray_post_solar_en_uso.jpg` }
+      ],
+      copy: `🌿 Calma, refresca e hidrata la piel al instante después de la pileta o la playa.\n\nLACA Spray Post Solar (145 ml).\n\n🔥 Lista $34.650 → HOY $26.900 (-22% OFF)\nSumalo junto a tu protector solar 👇`
+    },
+    {
+      name: "Bálsamo Labios (Incoloro / Cherry)",
+      badge: "TANDA 2 · UPSELL",
+      off: "-28% OFF",
+      lista: "$23.540",
+      precio: "$16.900",
+      ganancia: "+$7.200",
+      headline: "Protección solar para labios · 28% OFF",
+      sub: "Tono Cherry con color o Incoloro",
+      imgs: [
+        { label: "Cherry", src: `assets/preview_ads/LACA_En_Uso_Lifestyle__513340004_balsamo_cherry_en_uso.jpg` },
+        { label: "Incoloro", src: `assets/preview_ads/LACA_En_Uso_Lifestyle__513330004_balsamo_incoloro_en_uso.jpg` }
+      ],
+      copy: `💋 Labios hidratados y protegidos del sol y el viento todos los días.\n\nElegí Cherry (con color natural) o Incoloro.\n\n🔥 Lista $23.540 → HOY $16.900 (-28% OFF)\nIdeal para sumar a tu pedido 👇`
+    }
+  ],
+  bazar: [
+    {
+      name: "Set de Ollas de Hierro Fundido (7 piezas)",
+      badge: "BAZAR · TICKET ALTO",
+      off: "-17% OFF",
+      lista: "$359.352",
+      precio: "$299.999",
+      ganancia: "+$83.000",
+      headline: "Set Ollas Hierro Fundido 7 Pcs",
+      sub: "Envío Gratis AMBA + Interior Sucursal",
+      imgs: [
+        { label: "En uso cocina", src: `assets/preview_ads/Bazar_En_Uso_Lifestyle__l25910_ollas_hierro_en_uso.jpg` },
+        { label: "Card Oferta", src: `assets/preview_ads/Bazar_Faltantes_Feed_4x5__l25910_set_de_ollas_de_hierro_fundido_7_pi_Feed.jpg` }
+      ],
+      copy: `🍲 Calidad de chef para toda la vida en tu cocina.\n\nSet de 7 piezas de hierro fundido enlozado — distribuye el calor parejo y conserva todo el sabor.\n\n🔥 Lista $359.352 → HOY $299.999 (-17% OFF)\n🚚 ENVÍO GRATIS en AMBA y a sucursal en todo el país.\n\nEscribinos para consultar stock en vivo 👇`
+    },
+    {
+      name: "Mini Motosierra Inalámbrica MTL 6\" 48V",
+      badge: "BAZAR · VIRAL",
+      off: "-15% OFF",
+      lista: "$74.999",
+      precio: "$63.500",
+      ganancia: "+$17.700",
+      headline: "Mini Motosierra 48V · Podá en segundos",
+      sub: "Portátil, liviana y potente",
+      imgs: [
+        { label: "En uso jardín", src: `assets/preview_ads/Bazar_En_Uso_Lifestyle__rb0035_mini_motosierra_en_uso.jpg` },
+        { label: "Card Oferta", src: `assets/preview_ads/Bazar_Faltantes_Feed_4x5__rb0035_mini_motosierra_portatil_inalambric_Feed.jpg` }
+      ],
+      copy: `🪵 Podá ramas en segundos sin esfuerzo ni cables.\n\nMini Motosierra Inalámbrica MTL 6\" 48V — súper práctica para el patio o la quinta.\n\n🔥 Lista $74.999 → HOY $63.500 (-15% OFF)\n🚚 Moto AMBA y envíos por correo a todo el país.\n\nMandanos mensaje y te confirmamos stock 👇`
+    }
+  ]
+};
+
+function renderGroup(id, items) {
+  const host = document.getElementById(id);
+  host.innerHTML = items.map((ad, idx) => {
+    const uid = `${id}_${idx}`;
+    const btns = ad.imgs.length > 1
+      ? `<div class="switcher">${ad.imgs.map((im, j) => `<button class="sw-btn ${j===0?'active':''}" onclick="swapImg('${uid}', '${im.src}', this)">${im.label}</button>`).join('')}</div>`
+      : '';
+    return `
+    <div class="ig-card">
+      <div class="ig-head">
+        <div class="ig-user">
+          <img src="${LOGO}" alt="NNN">
+          <div>
+            <div class="u-name">nnn.tienda</div>
+            <div class="u-sub">Publicidad · ${ad.name}</div>
+          </div>
+        </div>
+        <span class="ad-badge">${ad.badge}</span>
+      </div>
+      <div class="img-box">
+        <img id="img_${uid}" src="${ad.imgs[0].src}" alt="${ad.name}">
+        <span class="off-tag">${ad.off}</span>
+      </div>
+      ${btns}
+      <div class="ig-cta-bar">
+        <div>
+          <div class="hl">${ad.headline}</div>
+          <div class="hl-sub">${ad.sub}</div>
+        </div>
+        <span class="cta-pill">Enviar mensaje</span>
+      </div>
+      <div class="ig-body">
+        <div class="copy-txt" id="cp_${uid}">${ad.copy}</div>
+        <div class="metrics">
+          <div class="m-box"><div class="ml">Lista</div><div class="mv" style="color:#94a3b8;text-decoration:line-through">${ad.lista}</div></div>
+          <div class="m-box"><div class="ml">Oferta</div><div class="mv">${ad.precio}</div></div>
+          <div class="m-box g"><div class="ml">Gan. Bruta</div><div class="mv">${ad.ganancia}</div></div>
+        </div>
+        <button class="copy-btn" onclick="copyText('cp_${uid}', this)">📋 Copiar copy para Meta Ads</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function swapImg(uid, src, btn) {
+  document.getElementById('img_' + uid).src = src;
+  btn.parentElement.querySelectorAll('.sw-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function copyText(id, btn) {
+  const txt = document.getElementById(id).innerText;
+  navigator.clipboard.writeText(txt).then(() => {
+    const old = btn.innerText;
+    btn.classList.add('ok'); btn.innerText = '✅ ¡Copy copiado!';
+    setTimeout(() => { btn.classList.remove('ok'); btn.innerText = old; }, 1600);
+  });
+}
+
+function showTab(key, btn) {
+  ['tanda1','tanda2','bazar'].forEach(k => document.getElementById('grid-' + k).classList.toggle('hidden', k !== key));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+renderGroup('grid-tanda1', DATA.tanda1);
+renderGroup('grid-tanda2', DATA.tanda2);
+renderGroup('grid-bazar', DATA.bazar);
+</script>
+</body>
+</html>
