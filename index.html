@@ -251,6 +251,9 @@
                     <button onclick="switchDispatchStore('sakkal')" id="btn-store-sakkal" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
                         <i class="fa-solid fa-layer-group"></i> Sakkal
                     </button>
+                    <button onclick="switchDispatchStore('luvia')" id="btn-store-luvia" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-droplet"></i> Lúvia
+                    </button>
                 </div>
 
                 <!-- Selector de Formato de Impresión -->
@@ -798,6 +801,9 @@
                     <button onclick="switchAnalyticsStore('sakkal')" id="btn-ana-sakkal" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
                         <i class="fa-solid fa-layer-group"></i> Sakkal
                     </button>
+                    <button onclick="switchAnalyticsStore('luvia')" id="btn-ana-luvia" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-droplet"></i> Lúvia
+                    </button>
                 </div>
 
                 <button onclick="fetchAnalyticsData()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-xl font-medium text-xs sm:text-sm flex items-center gap-2 border border-slate-800 transition">
@@ -1138,6 +1144,9 @@
                     <button onclick="switchInboxStore('sakkal')" id="btn-inbox-store-sakkal" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
                         <i class="fa-solid fa-layer-group"></i> Sakkal
                     </button>
+                    <button onclick="switchInboxStore('luvia')" id="btn-inbox-store-luvia" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-droplet"></i> Lúvia
+                    </button>
                 </div>
                 <button id="btn-global-bot-wa" onclick="toggleInboxGlobalBot('whatsapp')" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition flex items-center gap-1.5">
                     <i class="fa-brands fa-whatsapp"></i> <span>Bot WA: ...</span>
@@ -1249,6 +1258,9 @@
                             </button>
                             <button onclick="switchAutopublisherStore('sakkal')" id="btn-ap-store-sakkal" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
                                 <i class="fa-solid fa-layer-group"></i> Sakkal
+                            </button>
+                            <button onclick="switchAutopublisherStore('luvia')" id="btn-ap-store-luvia" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-droplet"></i> Lúvia
                             </button>
                             <button onclick="switchAutopublisherStore('crocscale')" id="btn-ap-store-crocscale" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
                                 <i class="fa-solid fa-robot"></i> 🐊 CrocScale
@@ -2641,6 +2653,7 @@
                         <option value="nacha">NachaHome (Ventas NachaHome)</option>
                         <option value="nnn">NNN Tienda (Ventas NNN)</option>
                         <option value="sakkal">Tienda Sakkal (Ventas Sakkal)</option>
+                        <option value="luvia">Lúvia | Skin &amp; Intimates (Feyse + LACA)</option>
                         <option value="__new__">➕ Crear Nueva Tienda / Cliente (Sin tocar código)</option>
                     </select>
                 </div>
@@ -4116,6 +4129,15 @@
                 sheetLabel: 'Ventas Sakkal',
                 icon: 'fa-layer-group',
                 defaultMargin: 0.40
+            },
+            luvia: {
+                name: 'Lúvia | Skin & Intimates',
+                sheetId: '13OZcCBHrVufQSB4HcZu1Vgnu6uYAGLFpWrwW-x347aw',
+                gid: '1810697795',
+                sheetName: 'Ventas Luvia',
+                sheetLabel: 'Ventas Lúvia',
+                icon: 'fa-droplet',
+                defaultMargin: 0.55
             }
         };
 
@@ -6517,7 +6539,7 @@
             document.getElementById('title-store').innerText = STORES_CONFIG[storeKey].name;
             document.getElementById('label-active-sheet').innerText = STORES_CONFIG[storeKey].sheetLabel;
 
-            ['nnn', 'nacha', 'sakkal'].forEach(k => {
+            ['nnn', 'nacha', 'sakkal', 'luvia'].forEach(k => {
                 const btn = document.getElementById(`btn-store-${k}`);
                 if (btn) {
                     btn.className = (k === storeKey)
@@ -6536,7 +6558,7 @@
             document.getElementById('title-analytics-store').innerText = STORES_CONFIG[storeKey].name;
             document.getElementById('label-analytics-sheet').innerText = STORES_CONFIG[storeKey].sheetLabel;
 
-            ['adar', 'nacha', 'nnn', 'sakkal'].forEach(k => {
+            ['adar', 'nacha', 'nnn', 'sakkal', 'luvia'].forEach(k => {
                 const btn = document.getElementById(`btn-ana-${k}`);
                 if (btn) {
                     if (k === storeKey) {
@@ -9965,6 +9987,26 @@
                 ruleBadge: 'Regla: DD.MM_SKU_12hs.jpg (+ _STORY.png)',
                 nextSlotLabel: 'Todos los días 12:00 / 18:00 hs (IG + Facebook)',
                 subtitle: 'Elegí un artículo del catálogo mayorista de Tienda Sakkal, subí fotos/carrusel o Reel + Story 9:16 y publicá en Instagram y Facebook.'
+            },
+            luvia: {
+                key: 'luvia',
+                title: 'Lúvia | Skin & Intimates',
+                shortBadge: 'Lúvia',
+                igHandle: 'luvia.skiin',
+                avatar: 'L',
+                location: 'Buenos Aires, Argentina',
+                feedFolderId: '',
+                feedFolderName: 'LACA_Feed_4x5_1080x1350',
+                storyFolderId: '',
+                storyFolderName: 'LACA_Story_9x16_1080x1920',
+                historySpreadsheetId: '13OZcCBHrVufQSB4HcZu1Vgnu6uYAGLFpWrwW-x347aw',
+                historyGid: '1194881315',
+                historySheetName: 'ContenidoLuvia',
+                catalogUrlEdit: 'https://docs.google.com/spreadsheets/d/13OZcCBHrVufQSB4HcZu1Vgnu6uYAGLFpWrwW-x347aw/edit',
+                webhookUrl: 'https://n8n.totodrilo.cloud/webhook/crocscale-tiendas-meta',
+                ruleBadge: 'Feyse Lencería + LACA Solar (Feed 4:5 + Story 9:16)',
+                nextSlotLabel: 'FB Luvia (1621837357671765) · IG @luvia.skiin',
+                subtitle: 'Publicá productos de LACA Protección Solar y Feyse Lencería con el logo y estética de Lúvia en Facebook e Instagram.'
             }
         };
 
@@ -11087,6 +11129,7 @@
             const btnNNN = document.getElementById('btn-ap-store-nnn');
             const btnNacha = document.getElementById('btn-ap-store-nacha');
             const btnSakkal = document.getElementById('btn-ap-store-sakkal');
+            const btnLuvia = document.getElementById('btn-ap-store-luvia');
             const btnCroc = document.getElementById('btn-ap-store-crocscale');
             const activeClass = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-pink-600 to-fuchsia-600 text-white transition flex items-center gap-1.5 shadow";
             const inactiveClass = "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5";
@@ -11094,6 +11137,7 @@
             if (btnNNN) btnNNN.className = currentApStore === 'nnn' ? activeClass : inactiveClass;
             if (btnNacha) btnNacha.className = currentApStore === 'nacha' ? activeClass : inactiveClass;
             if (btnSakkal) btnSakkal.className = currentApStore === 'sakkal' ? activeClass : inactiveClass;
+            if (btnLuvia) btnLuvia.className = currentApStore === 'luvia' ? activeClass : inactiveClass;
             if (btnCroc) btnCroc.className = currentApStore === 'crocscale' ? activeClass : inactiveClass;
 
             const elTitle = document.getElementById('ap-title-store');
@@ -15202,6 +15246,7 @@
             const bCroc = document.getElementById('btn-inbox-store-crocscale');
             const bNnn = document.getElementById('btn-inbox-store-nnn');
             const bSak = document.getElementById('btn-inbox-store-sakkal');
+            const bLuvia = document.getElementById('btn-inbox-store-luvia');
             const inactiveCls = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5';
             if (bCroc) {
                 bCroc.className = (inboxActiveStore === 'crocscale')
@@ -15218,10 +15263,15 @@
                     ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-amber-600 to-orange-600 text-white transition flex items-center gap-1.5 shadow'
                     : inactiveCls;
             }
+            if (bLuvia) {
+                bLuvia.className = (inboxActiveStore === 'luvia')
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-cyan-600 to-amber-500 text-white transition flex items-center gap-1.5 shadow'
+                    : inactiveCls;
+            }
         }
 
         function switchInboxStore(store) {
-            inboxActiveStore = (store === 'nnn' || store === 'sakkal') ? store : 'crocscale';
+            inboxActiveStore = (store === 'nnn' || store === 'sakkal' || store === 'luvia') ? store : 'crocscale';
             try { localStorage.setItem('croc_inbox_store', inboxActiveStore); } catch (e) {}
             inboxSelectedSessionId = null;
             inboxCurrentMessages = [];
