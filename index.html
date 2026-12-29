@@ -15227,6 +15227,7 @@
         function getInboxApiPrefix() {
             if (inboxActiveStore === 'sakkal') return 'sakkal';
             if (inboxActiveStore === 'nnn') return 'nnn';
+            if (inboxActiveStore === 'luvia') return 'luvia';
             return 'crocscale';
         }
 
@@ -15235,7 +15236,9 @@
             if (title) {
                 title.textContent = inboxActiveStore === 'sakkal'
                     ? 'Inbox Omnicanal Tienda Sakkal'
-                    : (inboxActiveStore === 'nnn' ? 'Inbox Omnicanal NNN' : 'Inbox Omnicanal CrocScale IA');
+                    : (inboxActiveStore === 'nnn'
+                        ? 'Inbox Omnicanal NNN'
+                        : (inboxActiveStore === 'luvia' ? 'Inbox Omnicanal Lúvia' : 'Inbox Omnicanal CrocScale IA'));
             }
             const noteEl = document.getElementById('inbox-human-tag-note');
             if (noteEl) {
@@ -15725,7 +15728,7 @@
             const curOn = String(inboxBotStatus[channel] || 'ON').toUpperCase() !== 'OFF';
             const nextEnabled = !curOn;
             const label = channel === 'whatsapp' ? 'WhatsApp' : 'Instagram + Facebook';
-            const brandLabel = inboxActiveStore === 'sakkal' ? 'Tienda Sakkal' : (inboxActiveStore === 'nnn' ? 'NNN' : 'CrocScale IA');
+            const brandLabel = inboxActiveStore === 'sakkal' ? 'Tienda Sakkal' : (inboxActiveStore === 'nnn' ? 'NNN' : (inboxActiveStore === 'luvia' ? 'Lúvia' : 'CrocScale IA'));
             if (!confirm(`¿Seguro que querés ${nextEnabled ? 'PRENDER' : 'APAGAR'} el bot global de ${label} (${brandLabel})?`)) return;
             try {
                 const res = await fetch(`${INBOX_API_BASE}/${getInboxApiPrefix()}-inbox-toggle-bot`, {
