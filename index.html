@@ -13813,11 +13813,67 @@
             // Extraer ID si vino como URL completa de Drive
             let cleanId = String(fileId).trim();
             const m = cleanId.match(/[-\w]{25,}/);
-            if (m) cleanId = m[0];
+            if (m && !String(fileId).startsWith('http')) cleanId = m[0];
+            if (String(fileId).startsWith('http')) return String(fileId);
             return `https://drive.google.com/thumbnail?id=${encodeURIComponent(cleanId)}&sz=w${width}`;
         }
 
+        let luviaPlannerCache = [];
+        let luviaPlannerLoaded = false;
+        let luviaPlannerLoading = false;
+
+        async function loadLuviaScheduledPosts() {
+            if (luviaPlannerLoading) return;
+            luviaPlannerLoading = true;
+            try {
+                const res = await fetch('https://n8n.totodrilo.cloud/webhook/luvia-autopub-list', { cache: 'no-store' });
+                const data = await res.json();
+                luviaPlannerCache = Array.isArray(data?.posts) ? data.posts : [];
+                luviaPlannerLoaded = true;
+                if (typeof currentApStore !== 'undefined' && currentApStore === 'luvia') {
+                    renderApMetaPlanner();
+                }
+            } catch (e) {
+                console.warn('No se pudo cargar agenda Lúvia:', e);
+            } finally {
+                luviaPlannerLoading = false;
+            }
+        }
+
         function getApPlannerEvents(storeKey) {
+            if (storeKey === 'luvia') {
+                if (!luviaPlannerLoaded && !luviaPlannerLoading) {
+                    loadLuviaScheduledPosts();
+                }
+                const evs = (luviaPlannerCache || []).map(p => {
+                    const isPub = String(p.estado || '').toUpperCase() === 'PUBLICADO';
+                    return {
+                        id: `luvia_${p.id}`,
+                        queueId: p.id,
+                        store: 'luvia',
+                        statusType: isPub ? 'published' : 'scheduled',
+                        statusLabel: isPub ? 'Publicado (FB + IG)' : 'Programado (Autopub 18:30)',
+                        isoDate: String(p.fecha || '').slice(0, 10),
+                        timeStr: p.hora_ar || '18:30',
+                        sku: p.linea || 'Lúvia',
+                        productName: p.producto || 'Producto Lúvia',
+                        price: p.precio || '',
+                        features: p.linea || '',
+                        slotType: 'both',
+                        isVideo: false,
+                        igPostId: p.ig_post_id || (isPub ? 'Publicado OK' : 'Pendiente'),
+                        igStoryIds: isPub ? 'Publicado' : 'Programada',
+                        fileIds: p.image_url ? [p.image_url] : [],
+                        fileNames: [`${p.fecha} ${p.producto}.jpg`],
+                        mediaCountExplicit: 1,
+                        mediaCount: 1,
+                        thumbnailUrl: p.image_url || '',
+                        caption: p.caption || ''
+                    };
+                });
+                apPlannerEventsCache = evs;
+                return evs;
+            }
             const history = apHistoryByStore[storeKey] || [];
             const driveStore = apDriveFilesByStore[storeKey] || { feed: [], story: [] };
             const queue = (autopublisherQueue || []).filter(q => q.store === storeKey);
