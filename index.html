@@ -6233,14 +6233,16 @@
             };
 
             manualOrders.unshift(newOrder);
+            if (Array.isArray(dispatchOrders)) dispatchOrders.unshift(newOrder);
             localStorage.setItem('croc_manual_orders', JSON.stringify(manualOrders));
             closeExchangeOrderModal();
-            fetchDispatchOrders();
+            if (typeof renderDispatchOrders === 'function') renderDispatchOrders();
             pushCloudAppState();
 
             if (autoImage) {
-                setTimeout(() => downloadOrderImage(newId), 300);
+                downloadOrderImage(newId);
             }
+            fetchDispatchOrders();
         }
 
         function deleteDispatchOrder(orderId) {
