@@ -6127,13 +6127,13 @@
         }
 
         function openExchangeOrderModal(orderId) {
-            const orig = [...(allOrders || []), ...(manualOrders || [])].find(o => o.id === orderId);
+            const orig = (dispatchOrders || []).find(o => o.id === orderId) || (manualOrders || []).find(o => o.id === orderId);
             if (!orig) {
                 alert('No se encontró el pedido original.');
                 return;
             }
             document.getElementById('ex-orig-id').value = orig.id;
-            document.getElementById('ex-store').value = orig.storeKey || currentDispatchStore || 'nnn';
+            document.getElementById('ex-store').value = orig.storeKey || (typeof currentStore !== 'undefined' ? currentStore : 'nnn');
             document.getElementById('ex-name').value = orig.cliente_nombre || '';
             document.getElementById('ex-phone').value = orig.celular || '';
             document.getElementById('ex-address').value = orig.direccion || '';
