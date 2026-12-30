@@ -3427,7 +3427,7 @@
         }
 
         function calculateBrossCostWithTable(text, subtotal, costs) {
-            if (/^\[CAMBIO\]|\b\[CAMBIO\]\b/i.test(String(text || ''))) {
+            if (/^\[CAMBIO\]|\b\[CAMBIO\]\b|Productos a enviar:[\s\S]*Devuelve:/i.test(String(text || ''))) {
                 return 0;
             }
             if (!text) {
@@ -6202,10 +6202,9 @@
             const hhmm = `${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
             const newId = `CAMB-${String(origId).slice(-5)}-${hhmm}`;
 
-            const payerLabel = payerStore ? `MOTO PAGA TIENDA (-$${moto.toLocaleString('es-AR')})` : `MOTO PAGA CLIENTE ($${moto.toLocaleString('es-AR')})`;
             const outTxt = detailOut || `${qty} unidad(es) de reemplazo`;
             const inTxt = detailIn || `${qty} unidad(es) que vuelven`;
-            const detailsLine = `[CAMBIO] Ref #${String(origId).slice(-6)} | SALE (${qty}): ${outTxt} | VUELVE (${qty}): ${inTxt} | ${payerLabel}`;
+            const detailsLine = `Productos a enviar: ${outTxt}\nDevuelve: ${inTxt}`;
 
             const newOrder = {
                 id: newId,
